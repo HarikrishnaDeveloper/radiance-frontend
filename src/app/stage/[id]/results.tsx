@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/constants/colors';
@@ -11,6 +11,7 @@ import { api } from '@/lib/api-client';
 import type { StageResultsResponse } from '@/types/api';
 import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 function ReviewQuestionCard({ question, index }: { question: any; index: number }) {
   const [isExpanded, setIsExpanded] = useState(false);

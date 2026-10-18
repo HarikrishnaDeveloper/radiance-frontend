@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { LeaderboardEntry, LeaderboardResponse } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 import { HT } from './home-theme';
 import { SectionHeader } from './SectionHeader';

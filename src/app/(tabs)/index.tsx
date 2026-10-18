@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,12 +13,17 @@ import { ScrollEdgeFade, ScrollItem } from '@/components/ui/scroll-item';
 import { SectionHeader } from '@/components/home/SectionHeader';
 import { StatsStrip } from '@/components/home/StatsStrip';
 import { TodaysPlan } from '@/components/home/TodaysPlan';
+import { useTourStart, useTourTarget } from '@/components/tour/tour';
 import { useHomeDashboard } from '@/hooks/useHomeDashboard';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 export default function HomeScreen() {
   const { data, isLoading, error, refreshing, refetch } = useHomeDashboard();
   const scrollY = useSharedValue(0);
+  // Spotlight targets for the first-visit tour.
+  const continueRef = useTourTarget('continueLearning');
+  useTourStart(!!data, data?.studentName ?? '');
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
   });
@@ -61,7 +66,9 @@ export default function HomeScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refetch} tintColor={HT.primary} colors={[HT.primary]} />}>
           {/* 3. Continue learning */}
           <ScrollItem scrollY={scrollY} style={styles.first}>
-            <ContinueLearning data={data.continueLearning} />
+            <View ref={continueRef} collapsable={false}>
+              <ContinueLearning data={data.continueLearning} />
+            </View>
           </ScrollItem>
 
           {/* 4. Leaderboard preview */}

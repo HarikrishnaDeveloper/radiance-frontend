@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UI } from '@/constants/ui';
 
@@ -9,6 +9,7 @@ import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { AttemptResultsResponse } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
 // ─── Design tokens aligned with quiz_complete_page.html ───────────────────

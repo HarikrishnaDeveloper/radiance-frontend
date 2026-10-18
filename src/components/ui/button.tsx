@@ -1,7 +1,8 @@
-import { ActivityIndicator, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { UI } from '@/constants/ui';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 

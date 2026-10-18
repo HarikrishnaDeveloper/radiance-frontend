@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StudyNotes } from '@/components/paper-test/study-notes';
@@ -13,6 +13,7 @@ import type { PaperAnswerState, PaperAttemptDetailResponse, SafeOption } from '@
 import { Button } from '@/components/ui/button';
 import { dialog, DialogFrame, DialogMessage, DialogTitle, dialogStyles } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
 type OptionState = 'idle' | 'selected' | 'correct' | 'wrong' | 'dimmed';

@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { Button } from '@/components/ui/button';
 import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { ScrollItem } from '@/components/ui/scroll-item';
 import { UI } from '@/constants/ui';
 import { useAuth } from '@/context/auth-context';

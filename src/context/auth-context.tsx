@@ -26,6 +26,8 @@ type AuthContextValue = {
     targetAttempt?: string | null;
     preparationFocus?: string;
     state?: string;
+    referralSource?: string;
+    preparationDuration?: string;
     dateOfBirth?: string;
     password?: string;
   }) => Promise<void>;
@@ -159,6 +161,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       targetAttempt?: string | null;
       preparationFocus?: string;
       state?: string;
+      referralSource?: string;
+      preparationDuration?: string;
       dateOfBirth?: string;
       password?: string;
     }) => {

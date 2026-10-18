@@ -4,7 +4,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -16,6 +15,7 @@ import { Toast } from '../toast';
 import { loginStyles as styles } from './login-styles';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 type Props = {
   phone: string;

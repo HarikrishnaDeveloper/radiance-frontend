@@ -9,7 +9,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -21,6 +20,7 @@ import { Toast } from '../toast';
 import { loginStyles as styles } from './login-styles';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 const INDIAN_STATES = [
   'Andhra Pradesh',
@@ -160,7 +160,6 @@ export function ChooseUsernameScreen({
 
   const displayError = localError || error;
   const [toast, setToast] = useErrorToast(displayError);
-
 
   return (
     <View style={styles.loginContainer}>

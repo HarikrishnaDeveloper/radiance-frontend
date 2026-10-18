@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { CategoryPerformance } from '@/components/home/CategoryPerformance';
@@ -7,6 +7,7 @@ import { UI } from '@/constants/ui';
 import type { CategorySummary, UserStats } from '@/types/api';
 import type { HomeData } from '@/types/dashboard.types';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { ScrollItem } from '@/components/ui/scroll-item';
 
 type Props = {

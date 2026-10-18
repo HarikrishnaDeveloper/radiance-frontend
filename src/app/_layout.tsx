@@ -1,16 +1,42 @@
+import { Asset } from 'expo-asset';
 import { DefaultTheme, Redirect, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import type { PropsWithChildren } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type PropsWithChildren } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { DialogHost } from '@/components/ui/dialog';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 SplashScreen.preventAutoHideAsync();
+
+// Images on the first screens a visitor sees. Loaded behind the splash so they
+// don't pop in after it fades (in development they otherwise stream from Metro).
+const FIRST_SCREEN_IMAGES = [
+  require('../../assets/images/logo-with-text-clean.png'),
+  require('../../assets/mascot/robot-open.png'),
+  require('../../assets/mascot/robot-half.png'),
+  require('../../assets/mascot/robot-closed.png'),
+  require('../../assets/mascot/robot-mouth-shut.png'),
+  require('../../assets/mascot/robot-mouth-half.png'),
+];
+// Don't hold the app hostage to a slow asset server.
+const PRELOAD_TIMEOUT_MS = 3000;
+
+function usePreloadedImages() {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const finish = () => setDone(true);
+    const timer = setTimeout(finish, PRELOAD_TIMEOUT_MS);
+    Asset.loadAsync(FIRST_SCREEN_IMAGES).then(finish, finish);
+    return () => clearTimeout(timer);
+  }, []);
+  return done;
+}
 
 function AuthGate({ children }: PropsWithChildren) {
   const { status, user } = useAuth();
@@ -27,8 +53,9 @@ function AuthGate({ children }: PropsWithChildren) {
 
   const profileIncomplete = status === 'signedIn' && !user?.profileCompleted;
 
-  if (profileIncomplete && pathname !== '/profile-setup') {
-    return <Redirect href="/profile-setup" />;
+  // New accounts answer Di's onboarding questions, which completes the profile.
+  if (profileIncomplete && pathname !== '/onboarding') {
+    return <Redirect href="/onboarding" />;
   }
 
   if (status === 'signedIn' && !profileIncomplete && (pathname === '/login' || pathname === '/profile-setup')) {
@@ -55,7 +82,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 function SplashOverlay() {
   const { status } = useAuth();
-  return <AnimatedSplashOverlay ready={status !== 'loading'} />;
+  const imagesReady = usePreloadedImages();
+  return <AnimatedSplashOverlay ready={status !== 'loading' && imagesReady} />;
 }
 
 // The UI is designed for light backgrounds only (app.json userInterfaceStyle: "light").

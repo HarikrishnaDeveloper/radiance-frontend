@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TourProvider } from '@/components/tour/tour';
 import { COLORS } from '@/constants/colors';
 
 export default function AppTabs() {
@@ -10,6 +11,8 @@ export default function AppTabs() {
   const { bottom } = useSafeAreaInsets();
 
   return (
+    // The first-visit tour sits above the tabs (tab bar included) and can switch between them.
+    <TourProvider>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -70,5 +73,6 @@ export default function AppTabs() {
         }}
       />
     </Tabs>
+    </TourProvider>
   );
 }

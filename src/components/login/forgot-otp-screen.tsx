@@ -4,7 +4,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
@@ -16,6 +15,7 @@ import { loginStyles as styles } from './login-styles';
 import { OtpInput } from './otp-input';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 type Props = {
   phone: string;

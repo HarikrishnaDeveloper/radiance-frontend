@@ -1,11 +1,14 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { BackHandler } from 'react-native';
 
 
 import { ForgotOtpScreen } from '@/components/login/forgot-otp-screen';
 import { ForgotPasswordScreen } from '@/components/login/forgot-password-screen';
 import { ForgotPhoneScreen } from '@/components/login/forgot-phone-screen';
 import { OTP_LENGTH, RESEND_TIMER } from '@/components/login/login-styles';
+import { OnboardingIntroScreen } from '@/components/login/onboarding-intro-screen';
+import { OnboardingWelcomeScreen } from '@/components/login/onboarding-welcome-screen';
 import { SignupPhoneScreen } from '@/components/login/signup-phone-screen';
 import { VerifyOtpScreen } from '@/components/login/verify-otp-screen';
 import { WelcomeBackScreen } from '@/components/login/welcome-back-screen';
@@ -14,6 +17,8 @@ import { ApiError, useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 
 type Screen =
+  | 'welcome'
+  | 'intro'
   | 'login'
   | 'phone'
   | 'otp'
@@ -24,7 +29,7 @@ type Screen =
 export default function LoginScreen() {
   const { login, requestOtp, verifyOtp } = useAuth();
 
-  const [screen, setScreen] = useState<Screen>('login');
+  const [screen, setScreen] = useState<Screen>('welcome');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState('');
@@ -62,6 +67,18 @@ export default function LoginScreen() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [otpCode, screen]);
+
+  // Android back from the first login / sign-up step returns to the welcome screen.
+  useEffect(() => {
+    if (screen !== 'login' && screen !== 'phone' && screen !== 'intro') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setError(null);
+      setToast(null);
+      setScreen('welcome');
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen]);
 
   const formatTimer = useCallback((s: number) => {
     const m = Math.floor(s / 60);
@@ -128,7 +145,7 @@ export default function LoginScreen() {
       if (verifiedUser.profileCompleted) {
         router.replace('/');
       } else {
-        router.replace('/profile-setup');
+        router.replace('/onboarding');
       }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not reach the server');
@@ -256,6 +273,14 @@ export default function LoginScreen() {
     setToast(null);
     setPassword('');
     setScreen('login');
+  }
+
+  if (screen === 'welcome') {
+    return <OnboardingWelcomeScreen onGetStarted={() => setScreen('intro')} onHaveAccount={goBackToLogin} />;
+  }
+
+  if (screen === 'intro') {
+    return <OnboardingIntroScreen onBack={() => setScreen('welcome')} onContinue={goToSignUp} />;
   }
 
   if (screen === 'login') {

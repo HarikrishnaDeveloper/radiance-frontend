@@ -8,7 +8,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -19,6 +18,7 @@ import { Toast, type ToastData } from '@/components/toast';
 import { COLORS } from '@/constants/colors';
 import { ApiError, useAuth } from '@/context/auth-context';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 type TargetExam = 'UPSC_CSE' | 'GROUP_1' | 'OTHER';
 type PrepLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';

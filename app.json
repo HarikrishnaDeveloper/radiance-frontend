@@ -7,11 +7,6 @@
     "icon": "./logo_square_white.png",
     "scheme": "radiance",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./logo_splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "com.hari1014129.radiance",
@@ -28,8 +23,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1a0040",
-        "foregroundImage": "./logo_square.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.hari1014129.radiance",
@@ -47,8 +42,9 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#ffffff",
-          "image": "./logo_splash.png",
-          "imageWidth": 280
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
         }
       ],
       "expo-secure-store",
@@ -63,7 +59,13 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "color": "#8103FB"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

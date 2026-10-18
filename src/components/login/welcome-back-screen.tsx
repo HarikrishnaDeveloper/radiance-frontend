@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 import { Toast, type ToastData } from '../toast';
 import { COLORS } from './colors';
@@ -60,7 +61,7 @@ export function WelcomeBackScreen({
 
               <Image
                 style={{ width: heroSize, height: heroSize, alignSelf: 'center' }}
-                source={require('../../../assets/images/logo.png')}
+                source={require('../../../assets/images/logo-with-text-clean.png')}
                 contentFit="contain"
               />
             </Animated.View>

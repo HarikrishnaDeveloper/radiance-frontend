@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { CategoryItem, HomeData } from '@/types/dashboard.types';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 import { HT } from './home-theme';
 import { SectionHeader } from './SectionHeader';

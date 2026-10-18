@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -19,6 +19,7 @@ import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { PaperResultQuestion, PaperResultsResponse, SectionResult } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
 type Filter = 'ALL' | 'WRONG' | 'SKIPPED' | 'CORRECT';

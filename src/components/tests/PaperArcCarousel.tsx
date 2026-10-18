@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import { memo, useCallback, useRef, useState } from "react";
 import {
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
   type ListRenderItem,
@@ -24,6 +23,7 @@ import Animated, {
 
 import { formatMarks } from "@/components/paper-test/theme";
 import { Pressable } from "@/components/ui/pressable";
+import { Text } from "@/components/ui/text";
 import { UI } from "@/constants/ui";
 import { playSound } from "@/lib/sounds";
 import type { PaperSummary } from "@/types/api";

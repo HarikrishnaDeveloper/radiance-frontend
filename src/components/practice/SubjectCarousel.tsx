@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -12,6 +12,8 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withSequence,
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -19,7 +21,9 @@ import Animated, {
 import { UI } from '@/constants/ui';
 import type { CategorySummary } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
+import { useTourDemo, useTourTarget } from '@/components/tour/tour';
 
 type Props = {
   subjects: CategorySummary[];
@@ -126,6 +130,9 @@ function SubjectCard({
   const startOpen = useSharedValue(0);
   const [isOpen, setIsOpen] = useState(false);
 
+  // App tour: the first card is the Practice step's spotlight.
+  const tourRef = useTourTarget('practiceCard', index === 0);
+
   // ── Geometry ──────────────────────────────────────────────────────────
   // Closed: card centred (nudged up to leave room for the peeking tray).
   const cardTop = Math.max(8, (itemHeight - cardHeight - PEEK) / 2 - 10);
@@ -180,6 +187,13 @@ function SubjectCard({
     }
   );
 
+  // App tour demo: pull the tray out and tuck it back in.
+  const demo = useTourDemo();
+  useEffect(() => {
+    if (!demo || index !== 0) return;
+    open.set(withSequence(withDelay(450, withSpring(1, SPRING)), withDelay(1500, withSpring(0, SPRING))));
+  }, [demo, index, open]);
+
   // ── Animated styles ───────────────────────────────────────────────────
   // Neighbours shrink and fade; the title slides at a different speed than the card (parallax).
   const range = [(index - 1) * step, index * step, (index + 1) * step];
@@ -221,7 +235,7 @@ function SubjectCard({
 
   return (
     <Animated.View style={[{ width: step, height: itemHeight, alignItems: 'center' }, itemStyle]}>
-      <View style={{ width, height: itemHeight }}>
+      <View ref={tourRef} collapsable={false} style={{ width, height: itemHeight }}>
         {/* Tray — sits behind the card and grows out from under it. */}
         <Animated.View style={[styles.tray, trayStyle]} pointerEvents={isOpen ? 'box-none' : 'none'}>
           <View style={[styles.details, { height: DETAILS_HEIGHT }]} pointerEvents="box-none">

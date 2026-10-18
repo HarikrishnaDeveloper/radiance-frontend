@@ -1,39 +1,57 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { Fragment, useCallback, useState } from 'react';
+import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HT } from '@/components/home/home-theme';
-import { LeaderboardRow } from '@/components/home/LeaderboardPreview';
-import { SectionHeader } from '@/components/home/SectionHeader';
+import { useTourTarget } from '@/components/tour/tour';
+import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
-import { ScrollEdgeFade, ScrollItem } from '@/components/ui/scroll-item';
+import { Text } from '@/components/ui/text';
+import { UI } from '@/constants/ui';
 import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { LeaderboardEntry, LeaderboardResponse } from '@/types/api';
 
-const accent = (alpha: number) => `${HT.primary}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
+const C = {
+  ink: '#120A2A',
+  muted: '#6B6680',
+  violet: UI.accent,
+  lavender: '#F4EDFF',
+  lilac: '#EADCFF',
+  hairline: '#EFEAF7',
+  magenta: '#C026D3',
+};
+
+// Gold / silver / bronze for ranks 1–3.
+const METAL = {
+  1: { crown: '#F5B524', text: '#C98A0A', column: ['#D9C2FF', '#EEE3FF'] as const, avatarRing: '#FFFFFF' },
+  2: { crown: '#B7BCCB', text: '#8A90A3', column: ['#E7E9F1', '#F5F6FA'] as const, avatarRing: '#FFFFFF' },
+  3: { crown: '#D98A5B', text: '#B8693A', column: ['#FBE1C5', '#FFF4E8'] as const, avatarRing: '#FFFFFF' },
+};
+const RANK_TEXT: Record<number, string> = { 1: C.violet, 2: '#7A7F92', 3: '#B8693A' };
+
+const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' });
 
 const initials = (name: string) => {
   const parts = name.trim().split(/\s+/);
   return (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : name.slice(0, 2)).toUpperCase();
 };
 
-// Leaderboard tab: the All India ranking from full-paper tests (Exam mode,
-// whole papers only). Laid out like Home: a soft violet header with your
-// rank, then the top three and the full list in plain cards.
+const HOW_IT_WORKS =
+  'Ranked by your average best score on each full paper taken in Exam mode, with UPSC marking (+2 / −⅔). Practice and daily tasks don’t add marks.';
+
+// Leaderboard tab: the All India ranking from full-paper tests in Exam mode.
+// Your rank and average score up top, a podium for the top three, then the
+// full list with you highlighted.
 export default function LeaderboardScreen() {
   const { token } = useAuth();
   const [data, setData] = useState<LeaderboardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
+  const headerRef = useTourTarget('leaderboardHeader');
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -48,7 +66,7 @@ export default function LeaderboardScreen() {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+    }, [load]),
   );
 
   async function refresh() {
@@ -57,280 +75,359 @@ export default function LeaderboardScreen() {
     setRefreshing(false);
   }
 
-  const podium = data?.top.filter((e) => e.rank <= 3) ?? [];
-  const rest = data?.top.filter((e) => e.rank > 3) ?? [];
+  const total = data?.totalRanked ?? 0;
   const meInList = data?.top.some((e) => e.isMe);
 
   return (
     <View style={styles.screen}>
-      <Header data={data} />
-
-      {!data ? (
-        <View style={styles.center}>
-          {error ? (
-            <>
-              <Text style={styles.muted}>{error}</Text>
-              <Pressable onPress={load} style={styles.btn} accessibilityRole="button">
-                <Text style={styles.btnText}>Try again</Text>
+      <Backdrop />
+      <SafeAreaView edges={['top']} style={styles.flex}>
+        <ScrollView
+          contentContainerStyle={styles.body}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.violet} colors={[C.violet]} />}>
+          <View ref={headerRef} collapsable={false}>
+            <View style={styles.titleRow}>
+              <View style={styles.flex}>
+                <Text style={styles.eyebrow}>
+                  {data ? `${total.toLocaleString()} ${total === 1 ? 'aspirant' : 'aspirants'}` : 'All India'}
+                </Text>
+                <Text style={styles.title}>Leaderboard</Text>
+                <Text style={styles.subtitle}>Full paper tests in Exam mode</Text>
+              </View>
+              <Pressable
+                onPress={() => dialog.alert('How ranking works', HOW_IT_WORKS)}
+                style={({ pressed }) => [styles.infoBtn, pressed && { opacity: 0.8 }]}
+                accessibilityRole="button"
+                accessibilityLabel="How ranking works">
+                <Ionicons name="information-circle-outline" size={26} color={C.violet} />
               </Pressable>
-            </>
-          ) : (
-            <ActivityIndicator color={HT.primary} />
-          )}
-        </View>
-      ) : (
-        <View style={{ flex: 1 }}>
-          <Animated.ScrollView
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            contentContainerStyle={styles.body}
-            showsVerticalScrollIndicator={false}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={HT.primary} colors={[HT.primary]} />}>
-            {podium.length === 0 ? (
-              <ScrollItem scrollY={scrollY} style={styles.block}>
-                <View style={[styles.card, styles.empty]}>
-                  <Ionicons name="trophy-outline" size={18} color={HT.muted} />
-                  <Text style={styles.emptyText}>No rankings yet. Take a full paper test in Exam mode to get on the board.</Text>
-                </View>
-              </ScrollItem>
-            ) : (
-              <ScrollItem scrollY={scrollY} style={styles.block}>
-                <SectionHeader title="Top of India" subtitle="Full paper tests in Exam mode" />
-                <View style={styles.podium}>
-                  {[2, 1, 3].map((r) => {
-                    const entry = podium.find((e) => e.rank === r);
-                    return entry ? <TopCard key={entry.userId} entry={entry} /> : <View key={r} style={{ flex: 1 }} />;
-                  })}
-                </View>
-              </ScrollItem>
-            )}
-
-            {(rest.length > 0 || (data.me && !meInList)) && (
-              <ScrollItem scrollY={scrollY} style={styles.block}>
-                <SectionHeader title="All India ranking" />
-                <View style={styles.card}>
-                  {rest.map((entry, i) => (
-                    <LeaderboardRow key={entry.userId} entry={entry} first={i === 0} />
-                  ))}
-                  {data.me && !meInList && (
-                    <>
-                      {rest.length > 0 && (
-                        <View style={styles.gap}>
-                          <Text style={styles.gapText}>···</Text>
-                        </View>
-                      )}
-                      <LeaderboardRow entry={data.me} first={rest.length === 0} />
-                    </>
-                  )}
-                </View>
-              </ScrollItem>
-            )}
-          </Animated.ScrollView>
-          <ScrollEdgeFade color={HT.bg} />
-
-          {/* How ranking works: pinned above the tab bar, outside the scroll. */}
-          <View style={styles.footer}>
-            <Ionicons name="information-circle-outline" size={15} color={HT.primary} />
-            <Text style={styles.footnote}>
-              Ranked by your average best score on each full paper taken in Exam mode, with UPSC marking (+2 / −⅔). Practice and
-              daily tasks don&apos;t add marks.
-            </Text>
-          </View>
-        </View>
-      )}
-    </View>
-  );
-}
-
-// ─── Header ─────────────────────────────────────────────────────────────
-// Same panel as Home's header; your rank and score sit where Home shows the
-// streak and today's goal.
-
-function Header({ data }: { data: LeaderboardResponse | null }) {
-  const me = data?.me ?? null;
-  const total = data?.totalRanked ?? 0;
-  const topPct = me ? Math.max(1, Math.ceil((me.rank / Math.max(total, 1)) * 100)) : null;
-  const above = me ? data?.top.find((e) => e.rank === me.rank - 1) : undefined;
-  const gap = me && above ? Math.max(0, Math.round((above.scorePercent - me.scorePercent) * 10) / 10) : null;
-
-  return (
-    <LinearGradient colors={[HT.primarySoft, accent(0.05)]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={styles.panel}>
-      {/* <View style={styles.glow} pointerEvents="none" /> */}
-      <SafeAreaView edges={['top']} style={styles.hero}>
-        <View style={styles.topRow}>
-          <View style={{ flex: 1, marginRight: 10 }}>
-            <Text style={styles.eyebrow}>All India{data ? ` · ${total.toLocaleString()} aspirants` : ''}</Text>
-            <Text style={styles.title}>Leaderboard</Text>
-          </View>
-          <View style={styles.iconDisc}>
-            <Ionicons name="trophy-outline" size={21} color={HT.primary} />
-          </View>
-        </View>
-
-        {data && (
-          <View style={styles.metaRow}>
-            <View style={styles.rankPill} accessibilityLabel={me ? `Your rank ${me.rank} of ${total}` : 'Not ranked yet'}>
-              <Text style={styles.rankValue}>{me ? `${me.rank}` : '—'}</Text>
-              <Text style={styles.rankLabel}>{me ? `Top ${topPct}%` : 'Not ranked'}</Text>
             </View>
 
-            {me ? (
-              <View style={styles.scoreCard}>
-                <View style={styles.scoreHead}>
-                  <Text style={styles.scoreLabel}>Your average score</Text>
-                  <Text style={styles.scoreValue}>{me.scorePercent}%</Text>
-                </View>
-                <View style={styles.track}>
-                  <View style={[styles.fill, { width: `${Math.min(Math.max(me.scorePercent, 0), 100)}%` }]} />
-                </View>
-                <Text style={styles.scoreNote} numberOfLines={1}>
-                  {me.rank === 1
-                    ? 'You lead All India'
-                    : gap !== null
-                      ? `${gap}% behind #${me.rank - 1}`
-                      : `${me.papersAttempted} ${me.papersAttempted === 1 ? 'paper' : 'papers'} counted`}
-                </Text>
-              </View>
-            ) : (
-              <Pressable onPress={() => router.push('/tests')} style={styles.scoreCard} accessibilityRole="button">
-                <Text style={styles.scoreLabel}>Get your All India rank</Text>
-                <View style={styles.ctaRow}>
-                  <Text style={styles.ctaText}>Take a full paper</Text>
-                  <Ionicons name="arrow-forward" size={14} color={HT.primary} />
-                </View>
-              </Pressable>
-            )}
+            {data && <RankCard data={data} />}
           </View>
-        )}
+
+          {!data ? (
+            <View style={styles.center}>
+              {error ? (
+                <>
+                  <Text style={styles.muted}>{error}</Text>
+                  <Pressable onPress={load} style={styles.btn} accessibilityRole="button">
+                    <Text style={styles.btnText}>Try again</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <ActivityIndicator color={C.violet} />
+              )}
+            </View>
+          ) : data.top.length === 0 ? (
+            <View style={[styles.listCard, styles.empty]}>
+              <MaterialCommunityIcons name="trophy-outline" size={34} color={C.violet} />
+              <Text style={styles.emptyTitle}>No rankings yet</Text>
+              <Text style={styles.emptyText}>Take a full paper test in Exam mode to be the first on the board.</Text>
+              <Pressable onPress={() => router.push('/tests')} style={styles.btn} accessibilityRole="button">
+                <Text style={styles.btnText}>Take a full paper</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <Podium top={data.top} />
+              <Animated.View entering={FadeInUp.delay(150).duration(400)} style={styles.listCard}>
+                {data.top.map((entry, i) => (
+                  <RankRow key={entry.userId} entry={entry} divider={i > 0 && !entry.isMe && !data.top[i - 1].isMe} />
+                ))}
+                {data.me && !meInList && (
+                  <>
+                    <Text style={styles.gapText}>···</Text>
+                    <RankRow entry={data.me} divider={false} />
+                  </>
+                )}
+              </Animated.View>
+            </>
+          )}
+        </ScrollView>
       </SafeAreaView>
-    </LinearGradient>
-  );
-}
-
-// ─── Top three ──────────────────────────────────────────────────────────
-
-function TopCard({ entry }: { entry: LeaderboardEntry }) {
-  const first = entry.rank === 1;
-  return (
-    <View
-      style={[styles.topCard, first && styles.topCardFirst, entry.isMe && styles.topCardMe]}
-      accessible
-      accessibilityLabel={`Rank ${entry.rank}, ${entry.isMe ? 'you' : entry.name}, ${entry.scorePercent}%`}>
-      <View style={[styles.medal, first && styles.medalFirst]}>
-        <Text style={[styles.medalText, first && { color: HT.surface }]}>{entry.rank}</Text>
-      </View>
-      <View style={[styles.avatar, first && styles.avatarFirst]}>
-        <Text style={[styles.avatarText, first && { fontSize: 17 }]}>{initials(entry.name)}</Text>
-      </View>
-      <Text style={styles.topName} numberOfLines={1}>
-        {entry.isMe ? 'You' : entry.name.split(' ')[0]}
-      </Text>
-      <Text style={styles.topScore}>{entry.scorePercent}%</Text>
     </View>
   );
 }
 
+// Soft lavender wash with two large faint circles, like the reference.
+function Backdrop() {
+  const { width } = useWindowDimensions();
+  return (
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+      <LinearGradient colors={['#F3ECFF', '#FAF7FF', '#FFFFFF']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+      <View style={[styles.blob, { width: width * 0.9, height: width * 0.9, top: -width * 0.45, right: -width * 0.35 }]} />
+      <View style={[styles.blob, { width: width * 0.7, height: width * 0.7, top: width * 0.95, left: -width * 0.45, opacity: 0.6 }]} />
+    </View>
+  );
+}
+
+// ─── Your rank ──────────────────────────────────────────────────────────
+
+function RankCard({ data }: { data: LeaderboardResponse }) {
+  const me = data.me;
+  const total = data.totalRanked;
+
+  if (!me) {
+    return (
+      <View style={styles.rankCard}>
+        <View style={styles.rankBox}>
+          <Text style={styles.rankNumber}>—</Text>
+          <Text style={styles.rankTop}>Not ranked</Text>
+        </View>
+        <View style={styles.rankDivider} />
+        <Pressable onPress={() => router.push('/tests')} style={styles.rankInfo} accessibilityRole="button">
+          <Text style={styles.scoreLabel}>Get your All India rank</Text>
+          <View style={styles.ctaRow}>
+            <Text style={styles.ctaText}>Take a full paper</Text>
+            <Ionicons name="arrow-forward" size={15} color={C.violet} />
+          </View>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const topPct = Math.max(1, Math.ceil((me.rank / Math.max(total, 1)) * 100));
+  const above = data.top.find((e) => e.rank === me.rank - 1);
+  const gap = above ? Math.max(0, Math.round((above.scorePercent - me.scorePercent) * 10) / 10) : null;
+  // Always show a sliver, even at 0% or below, so the bar reads as a bar.
+  const fill = Math.min(Math.max(me.scorePercent, 4), 100);
+  const note =
+    me.rank === 1
+      ? 'You lead All India'
+      : gap !== null
+        ? `${gap}% behind #${me.rank - 1}`
+        : `${me.papersAttempted} ${me.papersAttempted === 1 ? 'paper' : 'papers'} counted`;
+
+  return (
+    <View style={styles.rankCard} accessible accessibilityLabel={`Your rank ${me.rank} of ${total}, average score ${me.scorePercent}%. ${note}`}>
+      <View style={styles.rankBox}>
+        <Text style={styles.rankNumber}>{me.rank}</Text>
+        <Text style={styles.rankTop}>Top {topPct}%</Text>
+      </View>
+      <View style={styles.rankDivider} />
+      <View style={styles.rankInfo}>
+        <View style={styles.scoreHead}>
+          <Text style={styles.scoreLabel}>Your average score</Text>
+          <Text style={styles.scoreValue}>{me.scorePercent}%</Text>
+        </View>
+        <View style={styles.track}>
+          <LinearGradient colors={[C.violet, C.magenta]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${fill}%` }]} />
+        </View>
+        <Text style={styles.scoreNote} numberOfLines={1}>
+          {note}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// ─── Podium ─────────────────────────────────────────────────────────────
+
+function Podium({ top }: { top: LeaderboardEntry[] }) {
+  const { width } = useWindowDimensions();
+  const scale = Math.min(Math.max(width / 390, 0.85), 1.25);
+  const heights: Record<1 | 2 | 3, number> = { 1: 186 * scale, 2: 158 * scale, 3: 148 * scale };
+
+  return (
+    <View style={[styles.podium, { height: heights[1] + 54 * scale }]}>
+      {/* Soft glow behind the winner, plus a little confetti. */}
+      <View style={[styles.glow, { width: width * 0.8, height: heights[1] * 0.9, bottom: heights[1] * 0.25 }]} />
+      <Confetti color="#F7C873" left="12%" top="18%" rotate="35deg" />
+      <Confetti color="#8EC5FF" left="6%" top="34%" rotate="-40deg" />
+      <Confetti color="#C9A2FF" right="9%" top="20%" rotate="-55deg" />
+      <Confetti color="#F9D56E" right="5%" top="38%" rotate="-25deg" />
+
+      {([2, 1, 3] as const).map((rank, i) => (
+        <PodiumColumn key={rank} rank={rank} entry={top.find((e) => e.rank === rank)} height={heights[rank]} scale={scale} index={i} />
+      ))}
+    </View>
+  );
+}
+
+function PodiumColumn({
+  rank,
+  entry,
+  height,
+  scale,
+  index,
+}: {
+  rank: 1 | 2 | 3;
+  entry: LeaderboardEntry | undefined;
+  height: number;
+  scale: number;
+  index: number;
+}) {
+  const metal = METAL[rank];
+  const first = rank === 1;
+  const avatar = (first ? 50 : 42) * scale;
+
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(index * 90).duration(450)}
+      style={[styles.column, { flex: first ? 1.12 : 1, opacity: entry ? 1 : 0.55 }]}
+      accessible
+      accessibilityLabel={entry ? `Rank ${rank}, ${entry.isMe ? 'you' : entry.name}, ${entry.scorePercent}%` : `Rank ${rank}, open`}>
+      <MaterialCommunityIcons name="crown" size={(first ? 50 : 36) * scale} color={metal.crown} style={styles.crown} />
+      <LinearGradient colors={metal.column} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.columnBody, { height }]}>
+        <View style={[styles.podiumAvatar, { width: avatar, height: avatar, borderRadius: avatar / 2 }, entry?.isMe ? styles.avatarMe : styles.avatarOther]}>
+          {entry?.isMe ? (
+            <Text style={[styles.avatarInitials, { fontSize: 17 * scale }]}>{initials(entry.name)}</Text>
+          ) : (
+            <Ionicons name="person" size={avatar * 0.45} color="#FFFFFF" />
+          )}
+        </View>
+        <Text style={[styles.podiumName, first && styles.podiumNameFirst, { fontSize: (first ? 17 : 14) * scale }]} numberOfLines={1}>
+          {entry ? (entry.isMe ? 'You' : entry.name.split(' ')[0]) : 'Open spot'}
+        </Text>
+        <Text style={[styles.podiumScore, { fontSize: (first ? 14 : 12.5) * scale }]}>{entry ? `${entry.scorePercent}%` : '—'}</Text>
+        <View style={styles.laurel}>
+          <MaterialCommunityIcons name="leaf" size={16 * scale} color={metal.text} style={styles.leafLeft} />
+          <Text style={[styles.laurelNumber, { color: metal.text, fontSize: (first ? 34 : 28) * scale }]}>{rank}</Text>
+          <MaterialCommunityIcons name="leaf" size={16 * scale} color={metal.text} style={styles.leafRight} />
+        </View>
+      </LinearGradient>
+    </Animated.View>
+  );
+}
+
+function Confetti({ color, rotate, ...pos }: { color: string; rotate: string; left?: `${number}%`; right?: `${number}%`; top: `${number}%` }) {
+  return <View style={[styles.confetti, pos, { backgroundColor: color, transform: [{ rotate }] }]} />;
+}
+
+// ─── List ───────────────────────────────────────────────────────────────
+
+function RankRow({ entry, divider }: { entry: LeaderboardEntry; divider: boolean }) {
+  return (
+    <Fragment>
+      {divider && <View style={styles.rowDivider} />}
+      <View
+        style={[styles.row, entry.isMe && styles.rowMe]}
+        accessible
+        accessibilityLabel={`Rank ${entry.rank}, ${entry.isMe ? 'you' : entry.name}, ${entry.scorePercent}%`}>
+        <Text style={[styles.rowRank, { color: RANK_TEXT[entry.rank] ?? C.muted }]}>{entry.rank}</Text>
+        <View style={[styles.rowAvatar, entry.isMe && styles.rowAvatarMe]}>
+          {entry.isMe ? (
+            <Text style={styles.rowInitials}>{initials(entry.name)}</Text>
+          ) : (
+            <Ionicons name="person" size={18} color="#7D7891" />
+          )}
+        </View>
+        <Text style={[styles.rowName, entry.isMe && styles.rowNameMe]} numberOfLines={1}>
+          {entry.isMe ? 'You' : entry.name}
+        </Text>
+        <Text style={[styles.rowScore, entry.isMe && styles.rowScoreMe]}>{entry.scorePercent}%</Text>
+        <View style={styles.rowCrown}>
+          {entry.rank === 1 && <MaterialCommunityIcons name="crown" size={20} color={METAL[1].crown} />}
+        </View>
+      </View>
+    </Fragment>
+  );
+}
+
+const shadow = '0px 6px 20px rgba(91, 33, 182, 0.08)';
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: HT.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  muted: { color: HT.muted, textAlign: 'center', fontWeight: '500' },
-  btn: { marginTop: 18, alignSelf: 'center', backgroundColor: HT.primary, paddingVertical: 12, paddingHorizontal: 26, borderRadius: HT.radius },
-  btnText: { color: HT.surface, fontWeight: '700' },
+  screen: { flex: 1, backgroundColor: UI.bg },
+  flex: { flex: 1 },
+  body: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
+  center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
+  muted: { color: C.muted, textAlign: 'center' },
+  btn: { marginTop: 16, alignSelf: 'center', backgroundColor: C.violet, paddingVertical: 12, paddingHorizontal: 26, borderRadius: 8 },
+  btnText: { color: '#FFFFFF', fontWeight: '700' },
+  blob: { position: 'absolute', borderRadius: 9999, backgroundColor: '#EBDDFF', opacity: 0.45 },
 
-  // Header panel (matches Home)
-  panel: { borderBottomLeftRadius: 24, borderBottomRightRadius: 24, borderBottomWidth: 1, borderColor: accent(0.1), overflow: 'hidden' },
-  glow: { position: 'absolute', top: -90, right: -70, width: 220, height: 220, borderRadius: 110, backgroundColor: accent(0.07) },
-  hero: { paddingHorizontal: 20, paddingBottom: 18 },
-  topRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
-  eyebrow: { fontSize: 14, color: HT.muted },
-  title: { fontSize: 26, fontWeight: '700', color: HT.ink, marginTop: 2, letterSpacing: -0.4 },
-  iconDisc: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: HT.bg,
+  // Title
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  eyebrow: { fontSize: 15, color: C.muted },
+  title: { fontSize: 34, fontWeight: '800', color: C.ink, letterSpacing: -0.8, marginTop: 2 },
+  subtitle: { fontSize: 15, color: C.muted, marginTop: 2 },
+  infoBtn: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: `0px 2px 8px ${accent(0.12)}`,
+    boxShadow: shadow,
   },
-  metaRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10, marginTop: 18 },
-  rankPill: {
-    minWidth: 92,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    backgroundColor: HT.bg,
-    borderWidth: 1,
-    borderColor: accent(0.15),
-    borderRadius: HT.radius,
-  },
-  rankValue: { fontSize: 22, fontWeight: '700', color: HT.ink, fontVariant: ['tabular-nums'], letterSpacing: -0.4 },
-  rankLabel: { fontSize: 12, color: HT.primary, fontWeight: '600' },
-  scoreCard: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: HT.bg,
-    borderWidth: 1,
-    borderColor: accent(0.15),
-    borderRadius: HT.radius,
-    justifyContent: 'center',
-  },
-  scoreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  scoreLabel: { fontSize: 12, color: HT.muted },
-  scoreValue: { fontSize: 13, fontWeight: '700', color: HT.ink, fontVariant: ['tabular-nums'] },
-  track: { height: 4, borderRadius: 2, backgroundColor: HT.hairline, marginTop: 8, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 2, backgroundColor: HT.primary },
-  scoreNote: { fontSize: 11.5, color: HT.muted, marginTop: 6 },
-  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  ctaText: { fontSize: 14, fontWeight: '700', color: HT.primary },
 
-  body: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24 },
-  block: { marginBottom: 28 },
-  card: { backgroundColor: HT.surface, borderRadius: HT.radius, borderWidth: 1, borderColor: HT.hairline, overflow: 'hidden' },
-  empty: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
-  emptyText: { flex: 1, fontSize: 13, fontWeight: '500', color: HT.muted, lineHeight: 19 },
-
-  // Top three
-  podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  topCard: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: HT.hairline,
-    borderRadius: HT.radius,
-    backgroundColor: HT.surface,
-  },
-  topCardFirst: { paddingVertical: 20, borderColor: accent(0.3), backgroundColor: HT.primarySoft },
-  topCardMe: { borderColor: HT.primary },
-  medal: { width: 22, height: 22, borderRadius: 11, backgroundColor: HT.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  medalFirst: { backgroundColor: HT.primary },
-  medalText: { fontSize: 11.5, fontWeight: '700', color: HT.primary, fontVariant: ['tabular-nums'] },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: HT.subtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-  },
-  avatarFirst: { width: 52, height: 52, borderRadius: 26, backgroundColor: HT.bg },
-  avatarText: { fontSize: 15, fontWeight: '700', color: HT.inkSoft },
-  topName: { fontSize: 13.5, fontWeight: '700', color: HT.ink, marginTop: 8, maxWidth: '100%' },
-  topScore: { fontSize: 12.5, color: HT.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
-
-  gap: { alignItems: 'center', borderTopWidth: 1, borderTopColor: HT.hairline, paddingVertical: 2 },
-  gapText: { color: HT.muted, fontWeight: '700' },
-  footer: {
+  // Rank card
+  rankCard: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: HT.hairline,
-    backgroundColor: HT.bg,
+    alignItems: 'center',
+    marginTop: 20,
+    padding: 10,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    boxShadow: shadow,
   },
-  footnote: { flex: 1, fontSize: 11.5, color: HT.muted, lineHeight: 16 },
+  rankBox: { width: 96, paddingVertical: 14, borderRadius: 16, backgroundColor: '#FAF6FF', alignItems: 'center' },
+  rankNumber: { fontSize: 32, fontWeight: '800', color: C.violet, fontVariant: ['tabular-nums'] },
+  rankTop: { fontSize: 13, fontWeight: '700', color: C.violet, marginTop: 2 },
+  rankDivider: { width: 1, alignSelf: 'stretch', marginVertical: 10, marginHorizontal: 14, backgroundColor: C.hairline },
+  rankInfo: { flex: 1, paddingRight: 6 },
+  scoreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  scoreLabel: { fontSize: 13.5, color: C.muted },
+  scoreValue: { fontSize: 16, fontWeight: '800', color: C.ink, fontVariant: ['tabular-nums'] },
+  track: { height: 7, borderRadius: 4, backgroundColor: '#EEE9F7', marginTop: 10, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 4 },
+  scoreNote: { fontSize: 13.5, color: C.muted, marginTop: 10 },
+  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  ctaText: { fontSize: 15, fontWeight: '700', color: C.violet },
+
+  // Podium
+  podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 18, paddingHorizontal: 4 },
+  glow: { position: 'absolute', alignSelf: 'center', left: '10%', borderRadius: 9999, backgroundColor: '#E5D4FF', opacity: 0.55 },
+  confetti: { position: 'absolute', width: 8, height: 22, borderRadius: 4 },
+  column: { alignItems: 'center' },
+  crown: { marginBottom: -2 },
+  columnBody: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    paddingTop: 12,
+    paddingHorizontal: 6,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: 'rgba(255,255,255,0.8)',
+  },
+  podiumAvatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF' },
+  avatarMe: { backgroundColor: '#FFFFFF' },
+  avatarOther: { backgroundColor: '#9C97AE' },
+  avatarInitials: { fontWeight: '800', color: '#3B3450' },
+  podiumName: { fontWeight: '700', color: C.ink, marginTop: 8, maxWidth: '100%' },
+  podiumNameFirst: { fontWeight: '800' },
+  podiumScore: { color: C.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
+  laurel: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  laurelNumber: { fontFamily: SERIF, fontWeight: '700', marginHorizontal: 2 },
+  leafLeft: { transform: [{ rotate: '-35deg' }, { scaleX: -1 }] },
+  leafRight: { transform: [{ rotate: '35deg' }] },
+
+  // List
+  listCard: {
+    marginTop: -2,
+    padding: 10,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    boxShadow: shadow,
+  },
+  empty: { alignItems: 'center', paddingVertical: 28, paddingHorizontal: 20, marginTop: 22 },
+  emptyTitle: { fontSize: 17, fontWeight: '800', color: C.ink, marginTop: 10 },
+  emptyText: { fontSize: 14, color: C.muted, textAlign: 'center', marginTop: 4, lineHeight: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16 },
+  rowMe: { backgroundColor: C.lavender },
+  rowDivider: { height: 1, backgroundColor: C.hairline, marginHorizontal: 12 },
+  rowRank: { width: 22, fontSize: 16, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rowAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F1EDF8', alignItems: 'center', justifyContent: 'center' },
+  rowAvatarMe: { backgroundColor: '#FFFFFF' },
+  rowInitials: { fontSize: 14, fontWeight: '800', color: '#3B3450' },
+  rowName: { flex: 1, fontSize: 15.5, color: C.ink },
+  rowNameMe: { fontWeight: '800' },
+  rowScore: { fontSize: 15, color: C.ink, fontVariant: ['tabular-nums'] },
+  rowScoreMe: { color: C.violet, fontWeight: '800' },
+  rowCrown: { width: 22, alignItems: 'center' },
+  gapText: { textAlign: 'center', color: C.muted, fontWeight: '700', paddingVertical: 2 },
 });

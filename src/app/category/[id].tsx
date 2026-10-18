@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StagePath } from '@/components/stage-path';
@@ -12,6 +12,7 @@ import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { CategoryDetailResponse, StageSummary } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
 const PATH_INSET = 40; // horizontal padding around the stage path

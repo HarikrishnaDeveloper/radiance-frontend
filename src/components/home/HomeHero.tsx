@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { useTourTarget } from '@/components/tour/tour';
 
 import { GlassStreak } from './GlassStreak';
 import { HT } from './home-theme';
@@ -36,12 +38,13 @@ export function HomeHero({
   onPressStreak,
   onPressDailyGoal,
 }: Props) {
+  const streakRef = useTourTarget('streak');
+  const goalRef = useTourTarget('goal');
   const goalMet = dailyGoal.total > 0 && dailyGoal.completed >= dailyGoal.total;
 
   return (
     <LinearGradient colors={[HT.primarySoft, accent(0.05)]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={styles.panel}>
       {/* A faint accent glow in the corner for depth. */}
-
 
       <SafeAreaView edges={['top']} style={styles.hero}>
         <View style={styles.topRow}>
@@ -68,9 +71,12 @@ export function HomeHero({
         </View>
 
         <View style={styles.metaRow}>
-          <GlassStreak streak={streak} onPress={onPressStreak} />
+          <View ref={streakRef} collapsable={false}>
+            <GlassStreak streak={streak} onPress={onPressStreak} />
+          </View>
 
           <Pressable
+            ref={goalRef}
             onPress={onPressDailyGoal}
             style={styles.goal}
             accessibilityRole="button"

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +15,8 @@ import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { LeaderboardResponse, PaperResultsResponse, PaperSummary } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
+import { useTourTarget } from '@/components/tour/tour';
 
 // Tests tab: previous-year question papers (arc carousel) and an Analytics
 // view with the student's results. Subject stages live in Practice.
@@ -33,6 +35,7 @@ export default function TestsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardResponse | null>(null);
   const [view, setView] = useState<View_>('papers');
+  const papersRef = useTourTarget('testsPapers');
   const [results, setResults] = useState<PaperResultsResponse[] | null>(null);
   const analyticsY = useSharedValue(0);
   const onAnalyticsScroll = useAnimatedScrollHandler((e) => {
@@ -147,7 +150,9 @@ export default function TestsScreen() {
         papers.length === 0 ? (
           <Text style={[styles.emptyText, { marginTop: 40 }]}>No papers yet.</Text>
         ) : (
-          <PaperArcCarousel papers={papers} />
+          <View ref={papersRef} style={{ flex: 1 }} collapsable={false}>
+            <PaperArcCarousel papers={papers} />
+          </View>
         )
       )}
     </View>

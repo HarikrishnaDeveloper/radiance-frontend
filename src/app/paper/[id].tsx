@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMarks, formatMinutes, PT } from '@/components/paper-test/theme';
@@ -10,6 +10,7 @@ import { ApiError, api } from '@/lib/api-client';
 import type { PaperAttemptSummary, PaperDetailResponse, TestMode } from '@/types/api';
 import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
 const MODE_COPY: Record<TestMode, { title: string; icon: keyof typeof Ionicons.glyphMap; points: string[] }> = {

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HT } from '@/components/home/home-theme';
@@ -13,6 +13,7 @@ import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { StudyDay, StudyGoal, StudyGoalType, StudyPlanResponse, StudyTaskStatus } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 type Draft = Record<StudyGoalType, { enabled: boolean; target: number }>;
 

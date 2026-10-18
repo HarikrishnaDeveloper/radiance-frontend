@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HT } from '@/components/home/home-theme';
@@ -10,6 +10,7 @@ import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { AppNotification } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 // Reminders and study updates. They come with the dashboard and are derived
 // from the student's current state, so each one disappears once it's acted on.

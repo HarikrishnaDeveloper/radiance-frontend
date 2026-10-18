@@ -1,18 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/constants/colors';
 import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
-import { playSound, setSoundsEnabled, useSoundsEnabled } from '@/lib/sounds';
 import type { DashboardResponse } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { dialog, DialogTitle, dialogStyles } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { Text } from '@/components/ui/text';
 
 function initials(name: string | null | undefined, username: string | null | undefined) {
   const source = (name ?? username ?? '').trim();
@@ -29,7 +29,6 @@ const focusLabel = (focus: string | null | undefined) => (focus ? (FOCUS_LABELS[
 
 export default function ProfileScreen() {
   const { token, user, logout, completeProfile } = useAuth();
-  const soundsOn = useSoundsEnabled();
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
 
   const [editVisible, setEditVisible] = useState(false);
@@ -166,6 +165,22 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Personal details</Text>
+          <View style={styles.menuCard}>
+            {infoRows.map((row, i) => (
+              <View key={row.label} style={[styles.menuRow, i === infoRows.length - 1 && styles.menuRowLast]}>
+                <View style={[styles.menuIcon, { backgroundColor: COLORS.purpleSoft }]}>
+                  <Ionicons name={row.icon} size={18} color={COLORS.purple} />
+                </View>
+                <Text style={styles.menuLabel}>{row.label}</Text>
+                <Text style={styles.menuValue} numberOfLines={1}>{row.value}</Text>
+              </View>
+            ))}
+            {infoRows.length === 0 && <Text style={styles.emptyText}>No personal details yet.</Text>}
+          </View>
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Preparation Goals</Text>
           <View style={styles.menuCard}>
             {prepRows.map((row, i) => (
@@ -181,45 +196,22 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
+          <Text style={styles.sectionTitle}>Settings</Text>
           <View style={styles.menuCard}>
-            {infoRows.map((row, i) => (
-              <View key={row.label} style={[styles.menuRow, i === infoRows.length - 1 && styles.menuRowLast]}>
-                <View style={[styles.menuIcon, { backgroundColor: COLORS.purpleSoft }]}>
-                  <Ionicons name={row.icon} size={18} color={COLORS.purple} />
-                </View>
-                <Text style={styles.menuLabel}>{row.label}</Text>
-                <Text style={styles.menuValue} numberOfLines={1}>{row.value}</Text>
-              </View>
-            ))}
-            {infoRows.length === 0 && <Text style={styles.emptyText}>No account details yet.</Text>}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Preferences</Text>
-          <View style={styles.menuCard}>
-            <View style={[styles.menuRow, styles.menuRowLast]}>
+            <Pressable
+              onPress={() => router.push('/settings')}
+              style={({ pressed }) => [styles.menuRow, styles.menuRowLast, pressed && { backgroundColor: COLORS.purpleSoft }]}
+              accessibilityRole="button"
+              accessibilityLabel="Settings: text size, sound effects">
               <View style={[styles.menuIcon, { backgroundColor: COLORS.purpleSoft }]}>
-                <Ionicons name={soundsOn ? 'volume-high-outline' : 'volume-mute-outline'} size={18} color={COLORS.purple} />
+                <Ionicons name="settings-outline" size={18} color={COLORS.purple} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.menuLabel}>Sound effects</Text>
-                <Text style={styles.menuSub}>Taps, answers and alerts</Text>
+                <Text style={styles.menuLabel}>App settings</Text>
+                <Text style={styles.menuSub}>Text size, sound effects</Text>
               </View>
-              <Switch
-                value={soundsOn}
-                onValueChange={(on) => {
-                  setSoundsEnabled(on);
-                  // A quick preview so turning sounds on is audible straight away.
-                  if (on) playSound('correct');
-                }}
-                trackColor={{ true: COLORS.purple, false: COLORS.grayBorder }}
-                thumbColor={COLORS.white}
-                ios_backgroundColor={COLORS.grayBorder}
-                accessibilityLabel="Sound effects"
-              />
-            </View>
+              <Ionicons name="chevron-forward" size={18} color={COLORS.grayLight} />
+            </Pressable>
           </View>
         </View>
 

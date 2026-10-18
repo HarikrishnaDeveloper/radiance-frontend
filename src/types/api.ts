@@ -6,6 +6,8 @@ export type UserProfileData = {
   preparationLevel: string;
   targetAttempt?: string | null;
   preparationFocus: string;
+  referralSource?: string | null;
+  preparationDuration?: string | null;
 };
 
 export type AuthUser = {
