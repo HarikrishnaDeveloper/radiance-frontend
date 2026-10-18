@@ -71,7 +71,8 @@ export function HomeHero({
         </View>
 
         <View style={styles.metaRow}>
-          <View ref={streakRef} collapsable={false}>
+          {/* Row so the pill stretches to the goal card's height. */}
+          <View ref={streakRef} collapsable={false} style={styles.streakWrap}>
             <GlassStreak streak={streak} onPress={onPressStreak} />
           </View>
 
@@ -147,6 +148,7 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 9.5, fontWeight: '700', color: HT.surface },
 
   metaRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10, marginTop: 18 },
+  streakWrap: { flexDirection: 'row' },
   goal: {
     flex: 1,
     paddingVertical: 10,
