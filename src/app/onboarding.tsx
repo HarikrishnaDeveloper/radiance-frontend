@@ -34,6 +34,7 @@ import {
 import { GOAL_ORDER } from '@/constants/study-goals';
 import { ApiError, useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
+import { useBackgroundMusic } from '@/lib/music';
 import { requestNotificationPermission } from '@/lib/notifications';
 import type { StudyGoalType } from '@/types/api';
 
@@ -54,6 +55,9 @@ export default function OnboardingScreen() {
 
   const [index, setIndex] = useState(0);
   const step = STEPS[index];
+
+  // Soft music while Di asks the questions; it fades out on the final screen.
+  useBackgroundMusic(step !== 'done');
 
   const [year, setYear] = useState<string | null>(null);
   const [state, setState] = useState<string | null>(null);
@@ -313,7 +317,7 @@ export default function OnboardingScreen() {
           <View style={styles.topBar}>
             {index > 0 ? (
               <Pressable onPress={back} style={loginStyles.backBtn} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
-                <Text style={loginStyles.backArrow}>‹</Text>
+                <Ionicons name="chevron-back" size={22} color={COLORS.navy} />
               </Pressable>
             ) : (
               <View style={{ width: 40 }} />
@@ -356,6 +360,7 @@ function PrimaryButton({ label, onPress, busy, disabled, scale, icon }: ButtonPr
   return (
     <Pressable
       onPress={onPress}
+      sound="ting"
       disabled={busy || disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}

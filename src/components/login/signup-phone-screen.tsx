@@ -22,9 +22,8 @@ type Props = {
 
 export function SignupPhoneScreen({ phone, onPhoneChange, error, submitting, onContinue, onGoToLogin }: Props) {
   const [toast, setToast] = useErrorToast(error);
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const { height: windowHeight } = useWindowDimensions();
   const isCompact = windowHeight < 700;
-  const heroSize = Math.min(windowWidth * 0.4, windowHeight * (isCompact ? 0.16 : 0.32), 320);
 
   return (
     <View style={styles.loginContainer}>
@@ -39,15 +38,16 @@ export function SignupPhoneScreen({ phone, onPhoneChange, error, submitting, onC
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           <SafeAreaView style={styles.loginSafeArea}>
-            <Animated.View entering={FadeIn.duration(400)} style={styles.loginHero}>
-
+            <Animated.View entering={FadeIn.duration(400)} style={styles.loginCornerRow}>
               <Image
-                style={{ width: heroSize, height: heroSize, alignSelf: 'center' }}
-                source={require('../../../assets/images/logo-with-text-clean.png')}
-                contentFit="contain"
+                style={styles.loginCornerIcon}
+                source={require('../../../logo_square.png')}
+                contentFit="cover"
+                accessibilityLabel="Radiance"
               />
             </Animated.View>
 
+            <View style={styles.loginBody}>
             <Animated.View entering={FadeInUp.duration(400)} style={styles.content}>
               <Text style={styles.loginWelcome}>Create Your Account</Text>
               <Text style={styles.subtitle}>Let&apos;s get started on your UPSC journey</Text>
@@ -71,7 +71,7 @@ export function SignupPhoneScreen({ phone, onPhoneChange, error, submitting, onC
                 </View>
               </View>
 
-              <Pressable onPress={onContinue} disabled={submitting} style={({ pressed }) => [{ marginTop: isCompact ? 20 : 32 }, pressed && styles.buttonPressed]}>
+              <Pressable onPress={onContinue} sound="ting" disabled={submitting} style={({ pressed }) => [{ marginTop: isCompact ? 20 : 32 }, pressed && styles.buttonPressed]}>
                 <View style={[styles.purpleButton, { marginTop: isCompact ? 16 : 28 }, { backgroundColor: COLORS.purple }]}>
                   <Text style={styles.purpleButtonText}>{submitting ? 'Sending…' : 'Continue'}</Text>
                 </View>
@@ -88,6 +88,7 @@ export function SignupPhoneScreen({ phone, onPhoneChange, error, submitting, onC
                 By continuing, you agree to our <Text style={styles.termsLink}>Terms</Text> & <Text style={styles.termsLink}>Privacy Policy</Text>
               </Text>
             </Animated.View>
+            </View>
           </SafeAreaView>
         </ScrollView>
       </KeyboardAvoidingView>

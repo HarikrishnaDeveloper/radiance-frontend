@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
@@ -39,7 +40,7 @@ export function OnboardingIntroScreen({ onBack, onContinue }: Props) {
       <SafeAreaView style={styles.safeArea}>
         <View style={loginStyles.topBar}>
           <Pressable onPress={onBack} style={loginStyles.backBtn} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
-            <Text style={loginStyles.backArrow}>‹</Text>
+            <Ionicons name="chevron-back" size={22} color={COLORS.navy} />
           </Pressable>
         </View>
 
@@ -63,7 +64,7 @@ export function OnboardingIntroScreen({ onBack, onContinue }: Props) {
         </View>
 
         <Animated.View entering={FadeInUp.delay(300).duration(400)} style={styles.footer}>
-          <Pressable onPress={onContinue} accessibilityRole="button" style={({ pressed }) => pressed && loginStyles.buttonPressed}>
+          <Pressable onPress={onContinue} sound="ting" accessibilityRole="button" style={({ pressed }) => pressed && loginStyles.buttonPressed}>
             <View style={[styles.button, { paddingVertical: 16 * scale }]}>
               <Text style={[styles.buttonText, { fontSize: 15 * scale }]}>Continue</Text>
             </View>

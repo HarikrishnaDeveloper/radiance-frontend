@@ -63,7 +63,7 @@ export default function PaywallScreen() {
       await refreshUser();
       playSound('success');
       dialog.alert('You’re subscribed!', 'Enjoy unlimited access to every stage.', [
-        { text: 'Continue', onPress: () => router.back() },
+        { text: 'Continue', onPress: () => { playSound('click'); router.back(); } },
       ]);
     } catch (e) {
       // RazorpayCheckout.open() rejects with { code, description } when the user

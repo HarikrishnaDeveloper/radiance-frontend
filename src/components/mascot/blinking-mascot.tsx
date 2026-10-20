@@ -15,7 +15,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
-import { UI } from '@/constants/ui';
 
 const FRAMES = {
   open: require('../../../assets/mascot/robot-open.png'),
@@ -107,10 +106,6 @@ export function BlinkingMascot({ size, talking = false, style }: Props) {
   const bodyStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -float.value * size * 0.03 - hop.value * size * 0.08 }],
   }));
-  const shadowStyle = useAnimatedStyle(() => {
-    const lift = float.value * 0.5 + hop.value;
-    return { opacity: 1 - lift * 0.35, transform: [{ scaleX: 1 - lift * 0.12 }] };
-  });
   const halfStyle = useAnimatedStyle(() => ({ opacity: Math.round(eyes.value) === 1 ? 1 : 0 }));
   const closedStyle = useAnimatedStyle(() => ({ opacity: Math.round(eyes.value) === 2 ? 1 : 0 }));
   const mouthShutStyle = useAnimatedStyle(() => ({ opacity: Math.round(mouth.value) === 0 ? 1 : 0 }));
@@ -121,14 +116,7 @@ export function BlinkingMascot({ size, talking = false, style }: Props) {
 
   return (
     <Pressable onPress={onPress} accessibilityRole="image" accessibilityLabel="Radiance robot mascot" style={style}>
-      <View style={{ width: size, height: height + size * 0.06, alignItems: 'center' }}>
-        <Animated.View
-          style={[
-            styles.shadow,
-            { width: size * 0.62, height: size * 0.12, borderRadius: size, top: height - size * 0.08 },
-            shadowStyle,
-          ]}
-        />
+      <View style={{ width: size, height, alignItems: 'center' }}>
         <Animated.View style={[frame, bodyStyle]}>
           <Image source={FRAMES.open} style={frame} contentFit="contain" />
           <Animated.View style={[StyleSheet.absoluteFill, halfStyle]}>
@@ -150,6 +138,5 @@ export function BlinkingMascot({ size, talking = false, style }: Props) {
 }
 
 const styles = StyleSheet.create({
-  shadow: { position: 'absolute', backgroundColor: UI.accentSoft },
   mouth: { position: 'absolute', opacity: 0 },
 });

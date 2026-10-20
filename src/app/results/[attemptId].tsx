@@ -282,7 +282,7 @@ export default function ResultsScreen() {
 
           {/* ── Action Buttons ── */}
           <View style={styles.actionBlock}>
-            <Pressable onPress={() => router.replace('/')} style={styles.primaryBtnWrap}>
+            <Pressable onPress={() => router.replace('/')} sound="click" style={styles.primaryBtnWrap}>
               <View style={[styles.btnPrimary, { backgroundColor: RC.purple600 }]}>
                 <Text style={styles.btnPrimaryText}>Continue to Home</Text>
                 <Ionicons name="arrow-forward" size={16} color="#fff" />

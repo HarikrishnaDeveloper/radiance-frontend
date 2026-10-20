@@ -328,7 +328,7 @@ export default function StageScreen() {
 
         <View style={[completeStyles.actions, { paddingBottom: 20 + insets.bottom }]}>
           {result.nextStageUnlocked && result.nextStageId ? (
-            <Pressable onPress={() => router.replace(`/stage/${result.nextStageId}`)} sound="open" style={completeStyles.btnPrimary}>
+            <Pressable onPress={() => router.replace(`/stage/${result.nextStageId}`)} sound="click" style={completeStyles.btnPrimary}>
               <Text style={completeStyles.btnPrimaryText}>Continue to Stage {result.nextStageNumber}</Text>
               <Ionicons name="arrow-forward" size={15} color={COLORS.white} />
             </Pressable>
@@ -468,7 +468,7 @@ export default function StageScreen() {
               {feedback.skipped ? 'Skipped — here is the answer' : feedback.isCorrect ? 'Correct' : 'Not quite'}
             </Text>
           </View>
-          <Pressable onPress={goNext} disabled={submitting} style={styles.continueBtn}>
+          <Pressable onPress={goNext} sound="click" disabled={submitting} style={styles.continueBtn}>
             <Text style={styles.continueBtnText}>{isLastQuestion ? 'Finish' : 'Continue'}</Text>
           </Pressable>
         </View>

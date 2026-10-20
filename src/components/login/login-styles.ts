@@ -29,7 +29,6 @@ export const loginStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backArrow: { fontSize: 26, fontWeight: '600', color: COLORS.navy, marginTop: -2 },
 
   // ─── Step dots ───
   dotsRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
@@ -150,7 +149,10 @@ export const loginStyles = StyleSheet.create({
   loginSafeArea: { flex: 1, justifyContent: 'center', paddingVertical: 12 },
 
   loginHero: { alignItems: 'center', paddingTop: 8 },
-  loginLogo: { width: 180, height: 56, marginBottom: 4, alignSelf: 'center' },
+  // Small app mark pinned to the top-right; the form stays centred below it.
+  loginCornerRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 4 },
+  loginCornerIcon: { width: 40, height: 40, borderRadius: 10 },
+  loginBody: { flex: 1, justifyContent: 'center' },
   loginBookImage: { width: '90%', maxWidth: 350, aspectRatio: 1, top: 30, alignSelf: 'center' },
   loginWelcome: { fontSize: 30, fontWeight: '600', color: COLORS.navy, marginTop: 2, textAlign: 'center', },
   fieldLabel: { fontSize: 14, fontWeight: '700', color: COLORS.navy, marginBottom: 8 },

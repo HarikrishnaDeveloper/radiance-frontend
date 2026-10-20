@@ -98,7 +98,7 @@ function master(buf, { drive = 2.4, peak = 0.97 } = {}) {
 }
 const peakOf = (buf) => buf.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
 
-function writeWav(name, buf) {
+function writeWav(name, buf, dir = OUT) {
   const data = Buffer.alloc(buf.length * 2);
   buf.forEach((v, i) => data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), i * 2));
   const head = Buffer.alloc(44);
@@ -106,7 +106,7 @@ function writeWav(name, buf) {
   head.write('fmt ', 12); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
   head.writeUInt32LE(SR, 24); head.writeUInt32LE(SR * 2, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34);
   head.write('data', 36); head.writeUInt32LE(data.length, 40);
-  fs.writeFileSync(path.join(OUT, `${name}.wav`), Buffer.concat([head, data]));
+  fs.writeFileSync(path.join(dir, `${name}.wav`), Buffer.concat([head, data]));
   console.log(`${name}.wav  ${Math.round((buf.length / SR) * 1000)} ms`);
 }
 
@@ -125,6 +125,22 @@ const SOUNDS = {
     swoosh(b, { dur: 0.004, from: 5000, to: 7000, q: 0.8, gain: 1.2 });
     note(b, { freq: 3200, attack: 0.0003, decay: 0.0025, gain: 0.8, partials: [[1, 1, 1], [1.6, 0.4, 0.6]] });
     note(b, { freq: 1250, attack: 0.0005, decay: 0.006, gain: 0.5 });
+    return b;
+  },
+
+  // Continue during sign-up and onboarding: a little "winning" click, like
+  // picking up a reward in a game — a soft tap, then a quick rising C–E–G
+  // sparkle (in key with the onboarding music) over a warm low pluck.
+  ting() {
+    const b = buffer(0.7);
+    note(b, { freq: 1250, attack: 0.0005, decay: 0.006, gain: 0.35 });
+    [1046.5, 1318.51, 1567.98].forEach((freq, i) =>
+      note(b, { at: 0.012 + i * 0.055, freq, attack: 0.002, decay: i === 2 ? 0.1 : 0.045, gain: i === 2 ? 0.8 : 0.6, partials: MARIMBA }),
+    );
+    // Warm low body (low enough for depth, high enough for phone speakers).
+    note(b, { freq: 196, attack: 0.006, decay: 0.12, gain: 0.7, partials: HOLLOW });
+    room(b, { mix: 0.18, feedback: 0.4 });
+    smooth(b, 7000);
     return b;
   },
 
@@ -201,6 +217,56 @@ const SOUNDS = {
 fs.mkdirSync(OUT, { recursive: true });
 // The click and air sounds repeat while browsing, so they sit below the feedback
 // sounds instead of being pushed to full loudness.
-const MASTERING = { click: { drive: 1.5, peak: 0.75 }, air: { drive: 0.5, peak: 0.2 } };
+const MASTERING = { click: { drive: 1.5, peak: 0.75 }, air: { drive: 0.5, peak: 0.2 }, ting: { drive: 0.6, peak: 0.4 } };
 
 for (const [name, make] of Object.entries(SOUNDS)) writeWav(name, master(make(), MASTERING[name]));
+
+// ─── Background music ───────────────────────────────────────────────────
+
+// Onboarding: a soft music-box lullaby (C, Am, F, G) that loops while Di asks
+// the setup questions. Eight bars at 100 bpm: an arpeggio over a low pluck,
+// with a little melody joining on the second pass. Notes that ring past the
+// end are folded back onto the start so the loop has no seam.
+function onboardingLoop() {
+  const beat = 0.6;
+  const bar = beat * 4;
+  const length = Math.round(bar * 8 * SR);
+  const b = buffer(bar * 8 + 2);
+  const MUSIC_BOX = [[1, 1, 1], [3, 0.18, 0.4], [6.1, 0.06, 0.25]];
+
+  const chords = [
+    [261.63, 392.0, 523.25, 659.25], // C
+    [220.0, 329.63, 440.0, 523.25], // Am
+    [174.61, 261.63, 349.23, 440.0], // F
+    [196.0, 293.66, 392.0, 493.88], // G
+  ];
+  const pattern = [0, 1, 2, 3, 2, 1, 2, 1];
+  // [beat, freq] per chord, played on the second pass.
+  const melody = [
+    [[0, 783.99], [1.5, 659.25], [3, 523.25]],
+    [[0, 659.25], [2, 880.0]],
+    [[0, 698.46], [1.5, 659.25], [3, 587.33]],
+    [[0, 587.33], [2, 783.99]],
+  ];
+
+  for (let n = 0; n < 8; n++) {
+    const at = n * bar;
+    const chord = chords[n % 4];
+    note(b, { at, freq: chord[0] / 2, attack: 0.01, decay: 0.5, gain: 0.45, partials: HOLLOW });
+    pattern.forEach((k, i) => note(b, { at: at + (i * beat) / 2, freq: chord[k], attack: 0.004, decay: 0.16, gain: 0.32, partials: MUSIC_BOX }));
+    if (n >= 4) melody[n % 4].forEach(([t, freq]) => note(b, { at: at + t * beat, freq, attack: 0.004, decay: 0.3, gain: 0.5, partials: BELL }));
+  }
+  room(b, { mix: 0.25, feedback: 0.45 });
+  smooth(b, 6000);
+
+  const loop = b.slice(0, length);
+  for (let i = length; i < b.length; i++) loop[i - length] += b[i];
+  // Quiet and unclipped, so the effects always sit on top of it.
+  const gain = 0.55 / peakOf(loop);
+  for (let i = 0; i < loop.length; i++) loop[i] *= gain;
+  return loop;
+}
+
+const MUSIC_OUT = path.join(__dirname, '..', 'assets', 'audio', 'music');
+fs.mkdirSync(MUSIC_OUT, { recursive: true });
+writeWav('onboarding', onboardingLoop(), MUSIC_OUT);

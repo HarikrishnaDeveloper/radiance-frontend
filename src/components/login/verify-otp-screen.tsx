@@ -46,7 +46,7 @@ export function VerifyOtpScreen({
           <SafeAreaView style={styles.safeArea}>
             <View style={styles.topBar}>
               <Pressable onPress={onBack} style={styles.backBtn} hitSlop={12}>
-                <Text style={styles.backArrow}>‹</Text>
+                <Ionicons name="chevron-back" size={22} color={COLORS.navy} />
               </Pressable>
               {/* <StepDots current={2} /> */}
               <View style={styles.backBtn} />

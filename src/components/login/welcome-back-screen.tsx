@@ -40,9 +40,8 @@ export function WelcomeBackScreen({
   onForgotPassword,
   onGoToSignUp,
 }: Props) {
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const { height: windowHeight } = useWindowDimensions();
   const isCompact = windowHeight < 700;
-  const heroSize = Math.min(windowWidth * 0.4, windowHeight * (isCompact ? 0.16 : 0.32), 320);
 
   return (
     <View style={styles.loginContainer}>
@@ -57,15 +56,16 @@ export function WelcomeBackScreen({
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           <SafeAreaView style={styles.loginSafeArea}>
-            <Animated.View entering={FadeIn.duration(400)} style={styles.loginHero}>
-
+            <Animated.View entering={FadeIn.duration(400)} style={styles.loginCornerRow}>
               <Image
-                style={{ width: heroSize, height: heroSize, alignSelf: 'center' }}
-                source={require('../../../assets/images/logo-with-text-clean.png')}
-                contentFit="contain"
+                style={styles.loginCornerIcon}
+                source={require('../../../logo_square.png')}
+                contentFit="cover"
+                accessibilityLabel="Radiance"
               />
             </Animated.View>
 
+            <View style={styles.loginBody}>
             <Animated.View entering={FadeInUp.duration(400)} style={styles.content}>
               <Text style={styles.loginWelcome}>Welcome Back</Text>
               <Text style={styles.subtitle}>Login to continue your UPSC journey</Text>
@@ -126,6 +126,7 @@ export function WelcomeBackScreen({
                 </Pressable>
               </View>
             </Animated.View>
+            </View>
           </SafeAreaView>
         </ScrollView>
       </KeyboardAvoidingView>

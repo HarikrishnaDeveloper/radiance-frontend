@@ -19,6 +19,7 @@ export function ContinueLearning({ data }: Props) {
     return (
       <Pressable
         onPress={() => router.push('/practice')}
+        sound="click"
         style={({ pressed }) => [styles.wrap, pressed && { opacity: 0.92 }]}
         accessibilityRole="button"
         accessibilityLabel="Start practicing">
@@ -39,6 +40,7 @@ export function ContinueLearning({ data }: Props) {
   return (
     <Pressable
       onPress={() => router.push(data.route)}
+      sound="click"
       style={({ pressed }) => [styles.wrap, pressed && { opacity: 0.92 }]}
       accessibilityRole="button"
       accessibilityLabel={`${cta} ${data.title}, ${data.progressLabel}`}>

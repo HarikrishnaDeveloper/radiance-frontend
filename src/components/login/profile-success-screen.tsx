@@ -56,6 +56,7 @@ export function ProfileSuccessScreen({ onContinue }: Props) {
             <Animated.View entering={FadeInUp.duration(450).delay(300)}>
               <Pressable
                 onPress={onContinue}
+                sound="ting"
                 style={({ pressed }) => [
                   styles.buttonWrapper,
                   pressed && styles.buttonPressed,

@@ -307,6 +307,7 @@ export function ChooseUsernameScreen({
 
               <Pressable
                 onPress={handleContinue}
+                sound="ting"
                 disabled={submitting}
                 style={({ pressed }) => [{ marginTop: 28 }, pressed && styles.buttonPressed]}>
                 <LinearGradient

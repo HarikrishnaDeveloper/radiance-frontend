@@ -391,7 +391,7 @@ export default function QuizScreen() {
               {feedback.skipped ? 'Skipped — here is the answer' : feedback.isCorrect ? 'Correct' : 'Not quite'}
             </Text>
           </View>
-          <Pressable onPress={isLastQuestion ? finish : goNext} sound={isLastQuestion ? 'submit' : undefined} disabled={submitting} style={styles.continueBtn}>
+          <Pressable onPress={isLastQuestion ? finish : goNext} sound={isLastQuestion ? 'submit' : 'click'} disabled={submitting} style={styles.continueBtn}>
             <Text style={styles.continueBtnText}>{isLastQuestion ? 'Finish' : 'Continue'}</Text>
           </Pressable>
         </View>

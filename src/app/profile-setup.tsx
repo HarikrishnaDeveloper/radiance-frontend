@@ -356,6 +356,7 @@ export default function ProfileSetupScreen() {
               {/* Continue Button */}
               <Pressable
                 onPress={handleContinue}
+                sound="ting"
                 disabled={submitting}
                 style={({ pressed }) => [
                   styles.continueBtnWrapper,
