@@ -14,6 +14,7 @@ import { ApiError, api } from '@/lib/api-client';
 import type { DailyAnswerFeedback, DailyChallengeResponse, SafeOption } from '@/types/api';
 import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { OptionContent } from '@/components/ui/option-content';
 import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
@@ -153,7 +154,7 @@ export default function DailyChallengeScreen() {
                 <View style={[styles.optionLetter, { backgroundColor: look.letterBg }]}>
                   <Text style={[styles.optionLetterText, { color: look.letterColor }]}>{option.label}</Text>
                 </View>
-                <Text style={styles.optionText}>{option.text}</Text>
+                <OptionContent text={option.text} imageUrl={option.imageUrl} textStyle={styles.optionText} />
                 {state === 'correct' && <Ionicons name="checkmark-circle" size={20} color={PT.green} />}
                 {state === 'wrong' && <Ionicons name="close-circle" size={20} color={PT.red} />}
               </Pressable>

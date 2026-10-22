@@ -115,6 +115,17 @@ const MARIMBA = [[1, 1, 1], [4, 0.25, 0.25], [10, 0.05, 0.1]];
 const BELL = [[1, 1, 1], [2.76, 0.32, 0.55], [5.4, 0.12, 0.3], [8.93, 0.05, 0.2]];
 const HOLLOW = [[1, 1, 1], [3, 0.12, 0.8], [5, 0.04, 0.6]];
 
+// A star landing on the stage-complete screen; `bright` lifts the sparkle.
+function starDing(freq, bright = 1) {
+  const b = buffer(0.6);
+  swoosh(b, { dur: 0.08, from: 3000, to: 8000, q: 1.2, gain: 0.25 * bright });
+  note(b, { at: 0.02, freq, attack: 0.002, decay: 0.09, partials: BELL });
+  note(b, { at: 0.02, freq: freq * 2, decay: 0.05, gain: 0.3 * bright, partials: BELL });
+  note(b, { at: 0.02, freq: freq / 4, decay: 0.06, gain: 0.5, partials: HOLLOW });
+  room(b, { mix: 0.2, feedback: 0.4 });
+  return b;
+}
+
 // ─── The set ────────────────────────────────────────────────────────────
 
 const SOUNDS = {
@@ -141,6 +152,15 @@ const SOUNDS = {
     note(b, { freq: 196, attack: 0.006, decay: 0.12, gain: 0.7, partials: HOLLOW });
     room(b, { mix: 0.18, feedback: 0.4 });
     smooth(b, 7000);
+    return b;
+  },
+
+  // Swiping a practice card up to reveal its details: a cute, bubbly "bloop"
+  // that rises as the card lifts.
+  flip() {
+    const b = buffer(0.3);
+    note(b, { freq: 420, to: 880, glide: 0.04, attack: 0.004, decay: 0.06, gain: 0.9, partials: [[1, 1, 1], [2, 0.15, 0.5]] });
+    room(b, { mix: 0.12 });
     return b;
   },
 
@@ -194,17 +214,43 @@ const SOUNDS = {
     return b;
   },
 
-  // Wrong answer: two soft low notes stepping down — a gentle "not quite".
+  // Stage complete: each star landing — a sparkle of air, a bright bell and a
+  // soft thump underneath. The three stars climb C, E, G.
+  star1: () => starDing(1046.5),
+  star2: () => starDing(1318.51),
+  star3: () => starDing(1567.98, 1.4),
+
+  // Stage complete finale, after the stars: a quick rising C-E-G run that
+  // lands on a ringing bell chord with a little sparkle on top.
+  fanfare() {
+    const b = buffer(1.6);
+    [523.25, 659.25, 783.99].forEach((freq, i) => note(b, { at: i * 0.08, freq, decay: 0.07, gain: 0.6, partials: MARIMBA }));
+    note(b, { at: 0.26, freq: 130.81, attack: 0.008, decay: 0.3, gain: 0.8, partials: HOLLOW });
+    [[1046.5, 0.6], [1318.51, 0.45], [1567.98, 0.4]].forEach(([freq, gain]) =>
+      note(b, { at: 0.26, freq, attack: 0.003, decay: 0.25, gain, partials: BELL }),
+    );
+    note(b, { at: 0.32, freq: 2093, decay: 0.1, gain: 0.22, partials: BELL });
+    note(b, { at: 0.38, freq: 2637, decay: 0.1, gain: 0.18, partials: BELL });
+    room(b, { mix: 0.25, feedback: 0.45 });
+    return b;
+  },
+
+  // Wrong answer: a game-style "uh-oh" — two short buzzy notes, the second
+  // sliding down like a sad "wah", over a soft thud. Clearly a miss, but
+  // still friendly.
   wrong() {
-    const b = buffer(0.5);
-    note(b, { freq: 247, decay: 0.06, gain: 0.85, attack: 0.006, partials: HOLLOW });
-    note(b, { at: 0.11, freq: 196, decay: 0.1, attack: 0.006, partials: HOLLOW });
-    room(b, { mix: 0.1 });
+    const b = buffer(0.6);
+    const BUZZ = [[1, 1, 1], [2, 0.35, 0.8], [3, 0.25, 0.7], [5, 0.1, 0.5]];
+    note(b, { freq: 466, to: 415, glide: 0.06, attack: 0.004, decay: 0.07, gain: 0.8, partials: BUZZ });
+    note(b, { at: 0.14, freq: 370, to: 233, glide: 0.18, attack: 0.004, decay: 0.12, partials: BUZZ });
+    note(b, { freq: 110, attack: 0.003, decay: 0.06, gain: 0.5, partials: HOLLOW });
+    smooth(b, 3500);
+    room(b, { mix: 0.08 });
     return b;
   },
 
   // Errors and failed actions: two short, slightly reedy beeps — clearly an
-  // alert, different from the musical wrong-answer cue.
+  // alert, different from the sliding wrong-answer cue.
   error() {
     const b = buffer(0.36);
     const REED = [[1, 1, 1], [3, 0.3, 1], [5, 0.12, 1], [7, 0.05, 1]];
@@ -217,7 +263,13 @@ const SOUNDS = {
 fs.mkdirSync(OUT, { recursive: true });
 // The click and air sounds repeat while browsing, so they sit below the feedback
 // sounds instead of being pushed to full loudness.
-const MASTERING = { click: { drive: 1.5, peak: 0.75 }, air: { drive: 0.5, peak: 0.2 }, ting: { drive: 0.6, peak: 0.4 } };
+const MASTERING = { click: { drive: 1.5, peak: 0.75 }, air: { drive: 0.5, peak: 0.2 }, flip: { drive: 1.6, peak: 0.95 }, ting: { drive: 0.6, peak: 0.4 },
+  star1: { drive: 1.4, peak: 0.85 },
+  star2: { drive: 1.4, peak: 0.85 },
+  star3: { drive: 1.4, peak: 0.85 },
+  fanfare: { drive: 1.6, peak: 0.9 },
+  wrong: { drive: 1.8, peak: 0.9 },
+};
 
 for (const [name, make] of Object.entries(SOUNDS)) writeWav(name, master(make(), MASTERING[name]));
 

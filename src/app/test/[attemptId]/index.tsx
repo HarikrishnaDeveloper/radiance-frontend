@@ -13,6 +13,7 @@ import type { PaperAnswerState, PaperAttemptDetailResponse, SafeOption } from '@
 import { Button } from '@/components/ui/button';
 import { dialog, DialogFrame, DialogMessage, DialogTitle, dialogStyles } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { OptionContent } from '@/components/ui/option-content';
 import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
@@ -406,7 +407,7 @@ const OptionRow = React.memo(function OptionRow({
       <View style={[styles.optionLetter, { backgroundColor: look.letterBg }]}>
         <Text style={[styles.optionLetterText, { color: look.letterColor }]}>{option.label}</Text>
       </View>
-      <Text style={styles.optionText}>{option.text}</Text>
+      <OptionContent text={option.text} imageUrl={option.imageUrl} textStyle={styles.optionText} />
       {state === 'correct' && <Ionicons name="checkmark-circle" size={20} color={PT.green} />}
       {state === 'wrong' && <Ionicons name="close-circle" size={20} color={PT.red} />}
     </Pressable>

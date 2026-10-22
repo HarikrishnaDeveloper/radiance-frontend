@@ -4,6 +4,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
+import { OptionContent } from '@/components/ui/option-content';
 import { Text } from '@/components/ui/text';
 
 import { StudyNotes } from './study-notes';
@@ -18,7 +19,7 @@ export type ReviewQuestion = {
   revisionPoints: string | null;
   isVoided: boolean;
   category: { id: number; name: string };
-  options: { id: number; label: string; text: string; isCorrect: boolean }[];
+  options: { id: number; label: string; text: string; imageUrl?: string | null; isCorrect: boolean }[];
   selectedOptionId: number | null;
   isCorrect: boolean;
 };
@@ -94,7 +95,7 @@ export const ReviewCard = React.memo(function ReviewCard({
                 <Text style={[styles.optionLabel, isKey && { color: PT.greenDeep }, isMine && !isKey && { color: PT.redDeep }]}>
                   {o.label}
                 </Text>
-                <Text style={styles.optionText}>{o.text}</Text>
+                <OptionContent text={o.text} imageUrl={o.imageUrl} textStyle={styles.optionText} />
                 {isMine && <Text style={[styles.yourTag, { color: isKey ? PT.greenDeep : PT.redDeep }]}>Your answer</Text>}
                 {isKey && !isMine && <Ionicons name="checkmark" size={16} color={PT.greenDeep} />}
               </View>

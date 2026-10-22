@@ -13,6 +13,7 @@ import { api } from '@/lib/api-client';
 import type { AttemptAnswerState, QuestionDifficulty, SafeQuestion } from '@/types/api';
 import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { OptionContent } from '@/components/ui/option-content';
 import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
@@ -71,7 +72,7 @@ function sessionStarCount(pct: number) {
 }
 
 interface OptionProps {
-  option: { id: number; label: string; text: string };
+  option: { id: number; label: string; text: string; imageUrl?: string | null };
   isSelected: boolean;
   isCorrectOption: boolean | null;
   isWrongSelected: boolean | null;
@@ -118,7 +119,7 @@ const OptionButton = React.memo(function OptionButton({ option, isSelected, isCo
       <View style={[styles.optionLetter, { backgroundColor: letterBg }]}>
         <Text style={[styles.optionLetterText, { color: letterColor }]}>{option.label}</Text>
       </View>
-      <Text style={styles.optionText}>{option.text}</Text>
+      <OptionContent text={option.text} imageUrl={option.imageUrl} textStyle={styles.optionText} />
       {isCorrectOption && <Ionicons name="checkmark" size={18} color={QZ.green} />}
       {isWrongSelected && <Ionicons name="close" size={18} color={QZ.red} />}
     </Pressable>

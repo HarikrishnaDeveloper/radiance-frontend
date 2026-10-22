@@ -8,7 +8,9 @@ import { UI } from '@/constants/ui';
 import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { AttemptResultsResponse } from '@/types/api';
+import { StudyNotes } from '@/components/paper-test/study-notes';
 import { Pressable } from '@/components/ui/pressable';
+import { OptionContent } from '@/components/ui/option-content';
 import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
@@ -108,9 +110,7 @@ function ReviewQuestionCard({ question, index }: { question: any; index: number 
                   {option.label}
                 </Text>
               </View>
-              <Text style={[styles.optionTextLabel, { color: fontColor }]}>
-                {option.text}
-              </Text>
+              <OptionContent text={option.text} imageUrl={option.imageUrl} textStyle={[styles.optionTextLabel, { color: fontColor }]} />
               {isCorrect && (
                 <Ionicons name="checkmark-circle" size={20} color={RC.green} style={styles.optionFeedbackIcon} />
               )}
@@ -129,20 +129,9 @@ function ReviewQuestionCard({ question, index }: { question: any; index: number 
         </Pressable>
       )}
 
-      {isExpanded && question.explanation && (
-        <View style={styles.explanationBox}>
-          <Text style={styles.explanationTitle}>Explanation</Text>
-          <Text style={styles.explanationText}>{question.explanation}</Text>
-        </View>
-      )}
-
-      {isExpanded && question.revisionPoints && (
-        <View style={styles.revisionBox}>
-          <View style={styles.revisionTitleRow}>
-            <Ionicons name="bookmark" size={13} color={RC.goldDeep} />
-            <Text style={styles.revisionTitle}>UPSC Revision Point</Text>
-          </View>
-          <Text style={styles.revisionText}>{question.revisionPoints}</Text>
+      {isExpanded && (
+        <View style={styles.notes}>
+          <StudyNotes explanation={question.explanation} revisionPoints={question.revisionPoints} />
         </View>
       )}
     </View>
@@ -315,6 +304,7 @@ export default function ResultsScreen() {
 }
 
 const styles = StyleSheet.create({
+  notes: { marginTop: 12 },
   screen: {
     flex: 1,
     backgroundColor: RC.bg,
@@ -673,46 +663,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: RC.purple600,
-  },
-  explanationBox: {
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: RC.line,
-  },
-  explanationTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: RC.purple700,
-    marginBottom: 4,
-  },
-  explanationText: {
-    fontSize: 13,
-    color: RC.ink600,
-    lineHeight: 18,
-    fontWeight: '500',
-  },
-  revisionBox: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: RC.goldSoft,
-    borderRadius: 8,
-  },
-  revisionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 4,
-  },
-  revisionTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: RC.goldDeep,
-  },
-  revisionText: {
-    fontSize: 13,
-    color: RC.ink600,
-    lineHeight: 18,
-    fontWeight: '500',
   },
 });

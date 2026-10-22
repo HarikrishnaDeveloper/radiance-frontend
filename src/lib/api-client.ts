@@ -22,6 +22,8 @@ import type {
   StageDetailResponse,
   StageResultsResponse,
   StageSubmitResponse,
+  FreezePurchaseResult,
+  FreezePurchaseStart,
   StreakResponse,
   StudyGoal,
   StudyPlanResponse,
@@ -247,6 +249,16 @@ export const api = {
       CACHE_TTL.streak,
       onUpdate,
     ),
+
+  /** Starts buying one streak freeze; `forRestore` when it's to save a just-broken streak. */
+  startFreezePurchase: (token: string, forRestore: boolean) =>
+    request<FreezePurchaseStart>('/api/streak/freezes/purchase', { method: 'POST', token, body: { forRestore } }),
+
+  /** Completes a freeze purchase; restores yesterday's broken streak if there is one. */
+  confirmFreezePurchase: (token: string, purchaseId: string) => {
+    invalidateCache(cacheKey.dashboard, cacheKey.streak);
+    return request<FreezePurchaseResult>(`/api/streak/freezes/purchase/${purchaseId}/confirm`, { method: 'POST', token });
+  },
 
   categories: (token: string, onUpdate?: (data: CategorySummary[]) => void) =>
     fetchWithCache<CategorySummary[]>(

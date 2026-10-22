@@ -275,9 +275,29 @@ export type DashboardResponse = {
   recentAchievements: RecentAchievement[];
 };
 
-export type StreakDayStatus = 'done' | 'today' | 'future' | 'missed';
+// 'before': a day before the user signed up — shown as an empty dot, never as missed.
+export type StreakDayStatus = 'done' | 'today' | 'future' | 'missed' | 'before';
 
-export type StreakCalendarDay = { day: number; hasActivity: boolean; isToday: boolean } | null;
+export type StreakFreezes = {
+  /** Free freezes left this month; refilled to `freePerMonth` on the 1st. */
+  free: number;
+  freePerMonth: number;
+  /** Bought freezes held; they never expire. */
+  paid: number;
+  maxPaid: number;
+  /** ISO date the free freezes refill. */
+  refillsOn: string;
+  pricePaise: number;
+  /** Null when a freeze can be bought right now, else why not. */
+  purchaseBlockedReason: string | null;
+  /** False until online payment for freezes is switched on. */
+  paymentsEnabled: boolean;
+};
+
+export type FreezePurchaseStart = { purchaseId: string; amountPaise: number; currency: string; paymentsEnabled: boolean };
+export type FreezePurchaseResult = { ok: true; restored: boolean; streak: number };
+
+export type StreakCalendarDay ={ day: number; hasActivity: boolean; isToday: boolean } | null;
 
 export type StreakResponse = {
   streak: number;
@@ -288,6 +308,10 @@ export type StreakResponse = {
   freezesUsed: number;
   nextMilestone: number;
   weekStrip: { label: string; status: StreakDayStatus }[];
+  /** Free monthly allowance and bought freezes (missing on older servers). */
+  freezes?: StreakFreezes;
+  /** Set when yesterday's miss just broke a streak with no freeze left to save it. */
+  restore?: { lostStreak: number; missedDay: string } | null;
   calendar: {
     year: number;
     month: number;
@@ -312,6 +336,7 @@ export type SafeOption = {
   id: number;
   label: string;
   text: string;
+  imageUrl?: string | null;
 };
 
 export type QuestionDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
@@ -360,7 +385,7 @@ export type StageResultQuestion = {
   questionImage: string | null;
   explanation: string | null;
   revisionPoints: string | null;
-  options: { id: number; label: string; text: string; isCorrect: boolean }[];
+  options: { id: number; label: string; text: string; imageUrl?: string | null; isCorrect: boolean }[];
   selectedOptionId: number | null;
   isCorrect: boolean;
 };
@@ -394,7 +419,7 @@ export type DailyChallengeReviewQuestion = {
   isVoided: boolean;
   category: { id: number; name: string };
   questionPaper: { year: number } | null;
-  options: { id: number; label: string; text: string; isCorrect: boolean }[];
+  options: { id: number; label: string; text: string; imageUrl?: string | null; isCorrect: boolean }[];
   correctOptionId: number | null;
   selectedOptionId: number | null;
   isCorrect: boolean;
@@ -499,7 +524,7 @@ export type PaperResultQuestion = {
   revisionPoints: string | null;
   isVoided: boolean;
   category: { id: number; name: string };
-  options: { id: number; label: string; text: string; isCorrect: boolean }[];
+  options: { id: number; label: string; text: string; imageUrl?: string | null; isCorrect: boolean }[];
   correctOptionId: number | null;
   selectedOptionId: number | null;
   isCorrect: boolean;

@@ -1,7 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StagePath } from '@/components/stage-path';
@@ -16,6 +28,8 @@ import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
 const PATH_INSET = 40; // horizontal padding around the stage path
+const HERO_COLORS = ['#9B2CFF', UI.accent, '#5A02C2'] as const;
+const GOLD = '#FFE27A';
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -74,13 +88,15 @@ export default function CategoryScreen() {
 
   return (
     <View style={styles.screen}>
+      <StatusBar style="light" />
       <Toast toast={toast} onHide={() => setToast(null)} />
 
       {/* Header stays put while the path scrolls, like a game HUD. */}
+      <LinearGradient colors={HERO_COLORS} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <SafeAreaView edges={['top']} style={styles.header}>
         <View style={styles.headerRow}>
           <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-            <Ionicons name="chevron-back" size={24} color={UI.text} />
+            <Ionicons name="chevron-back" size={24} color={UI.bg} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.title} numberOfLines={1}>
@@ -91,14 +107,13 @@ export default function CategoryScreen() {
         </View>
 
         <View style={styles.stats}>
-          <Stat icon="flag" value={`${category.completedStages}/${category.totalStages}`} label="Stages" />
-          <Stat icon="star" value={`${stars}/${maxStars}`} label="Stars" />
-          <Stat icon="trending-up" value={`${category.completionPercentage}%`} label="Done" />
+          <Stat index={0} icon="flag" value={`${category.completedStages}/${category.totalStages}`} label="Stages" />
+          <Stat index={1} icon="star" tint={GOLD} value={`${stars}/${maxStars}`} label="Stars" />
+          <Stat index={2} icon="trending-up" value={`${category.completionPercentage}%`} label="Done" />
         </View>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${category.completionPercentage}%` }]} />
-        </View>
+        <ProgressBar percent={category.completionPercentage} />
       </SafeAreaView>
+      </LinearGradient>
 
       <ScrollView
         ref={scrollRef}
@@ -117,14 +132,43 @@ export default function CategoryScreen() {
   );
 }
 
-function Stat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: string; label: string }) {
+function Stat({ index, icon, tint = UI.bg, value, label }: { index: number; icon: keyof typeof Ionicons.glyphMap; tint?: string; value: string; label: string }) {
+  const reduceMotion = useReducedMotion();
   return (
-    <View style={styles.stat}>
-      <Ionicons name={icon} size={16} color={UI.accent} />
+    <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(150 + index * 150).duration(700).easing(Easing.bezier(0.22, 1, 0.36, 1))} style={styles.stat}>
+      <View style={styles.statIcon}>
+        <Ionicons name={icon} size={15} color={tint} />
+      </View>
       <View>
         <Text style={styles.statValue}>{value}</Text>
         <Text style={styles.statLabel}>{label}</Text>
       </View>
+    </Animated.View>
+  );
+}
+
+// The subject's progress: fills up when the screen opens, with a shine that
+// sweeps across it every few seconds.
+function ProgressBar({ percent }: { percent: number }) {
+  const reduceMotion = useReducedMotion();
+  const fill = useSharedValue(reduceMotion ? percent : 0);
+  const shine = useSharedValue(0);
+  useEffect(() => {
+    if (reduceMotion) {
+      fill.set(percent);
+      return;
+    }
+    fill.set(withDelay(400, withTiming(percent, { duration: 1400, easing: Easing.bezier(0.22, 1, 0.36, 1) })));
+    shine.set(withDelay(1300, withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.quad) }), -1)));
+  }, [percent, reduceMotion, fill, shine]);
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value}%` }));
+  // The shine crosses in the first third of each cycle, then rests.
+  const shineStyle = useAnimatedStyle(() => ({ left: `${-30 + Math.min(1, shine.value * 3) * 130}%` }));
+  return (
+    <View style={styles.track}>
+      <Animated.View style={[styles.fill, fillStyle]}>
+        <Animated.View style={[styles.shine, shineStyle]} />
+      </Animated.View>
     </View>
   );
 }
@@ -133,11 +177,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.bg },
   centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: UI.bg },
 
-  header: { backgroundColor: UI.bg, paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: UI.border },
+  hero: { borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden' },
+  header: { paddingHorizontal: 16, paddingBottom: 16 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginLeft: -6 },
-  title: { fontSize: 22, fontWeight: '700', color: UI.text, letterSpacing: -0.3 },
-  subtitle: { fontSize: 13, color: UI.grey, marginTop: 1 },
+  title: { fontSize: 22, fontWeight: '800', color: UI.bg, letterSpacing: -0.3 },
+  subtitle: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 1 },
 
   stats: { flexDirection: 'row', gap: 8, marginTop: 14 },
   stat: {
@@ -146,14 +191,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingVertical: 8,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     borderRadius: UI.radius,
-    borderWidth: 1,
-    borderColor: UI.border,
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
-  statValue: { fontSize: 15, fontWeight: '700', color: UI.text, fontVariant: ['tabular-nums'] },
-  statLabel: { fontSize: 11.5, color: UI.grey },
+  statIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
+  statValue: { fontSize: 15, fontWeight: '800', color: UI.bg, fontVariant: ['tabular-nums'] },
+  statLabel: { fontSize: 11.5, color: 'rgba(255,255,255,0.8)' },
 
-  track: { height: 6, borderRadius: 3, backgroundColor: UI.border, marginTop: 12, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 3, backgroundColor: UI.accent },
+  track: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.22)', marginTop: 14, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 5, backgroundColor: GOLD, overflow: 'hidden' },
+  shine: { position: 'absolute', top: 0, bottom: 0, width: '30%', backgroundColor: 'rgba(255,255,255,0.55)', transform: [{ skewX: '-20deg' }] },
 });

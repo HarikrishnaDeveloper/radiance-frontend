@@ -3,7 +3,9 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
+  FadeInDown,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -11,7 +13,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
+import { BlinkingMascot } from '@/components/mascot/blinking-mascot';
 import { UI } from '@/constants/ui';
+import { playSound } from '@/lib/sounds';
 import type { StageSummary } from '@/types/api';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -26,28 +30,37 @@ type Props = {
 };
 
 type NodeState = 'done' | 'current' | 'open' | 'locked' | 'pro';
+type NodeLook = NodeState | 'trophyOff' | 'trophyOn';
 
 const NODE = 64;
 const CURRENT_NODE = 76;
 const LIP = 6; // the darker "underside" that makes nodes look like pressable buttons
 const ROW = 118;
-const TOP = 70; // room for the "Start" bubble above the first node
+const TOP = 70; // room for Di and Di's bubble beside the first node
 const BOTTOM = 70;
 const LABEL_WIDTH = 104;
 const MAX_CANVAS_WIDTH = 420;
+const DI = 54; // Di, standing beside the stage to play next
+const DI_ROOM = 16; // extra width either side so Di's bubble fits on one line
+const GOLD = '#F5B800';
 
-const LOOK: Record<NodeState | 'trophyOff', { face: string; lip: string; icon: string }> = {
+// Stages, and Di, glide down into place one after another — smooth, no bounce.
+const slideIn = (delay: number) => FadeInDown.delay(delay).duration(750).easing(Easing.bezier(0.22, 1, 0.36, 1));
+
+const LOOK: Record<NodeLook, { face: string; lip: string; icon: string }> = {
   done: { face: UI.accent, lip: UI.accentPressed, icon: UI.bg },
   current: { face: UI.accent, lip: UI.accentPressed, icon: UI.bg },
   open: { face: UI.accentSoft, lip: '#DCC6FF', icon: UI.accent },
   pro: { face: UI.accentSoft, lip: '#DCC6FF', icon: UI.accent },
   locked: { face: '#EDEDED', lip: '#D4D4D4', icon: '#A6A6A6' },
   trophyOff: { face: '#EDEDED', lip: '#D4D4D4', icon: '#A6A6A6' },
+  trophyOn: { face: '#FFC93C', lip: '#E0A800', icon: UI.bg },
 };
 
 // A winding "road" of stages, game-style: raised round buttons that press
-// down, a road that fills in violet up to the student's current stage, stars
-// under every finished stage and a trophy at the end.
+// down and pop in one by one, a violet road with lane markings up to the
+// student's current stage and dots beyond it, gold stars under every finished
+// stage, Di waiting beside the stage to play next and a trophy at the end.
 export function StagePath({ stages, onStagePress, horizontalInset = 44, onCurrentY }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(Math.max(windowWidth - horizontalInset, 240), MAX_CANVAS_WIDTH);
@@ -87,12 +100,21 @@ export function StagePath({ stages, onStagePress, horizontalInset = 44, onCurren
 
   const height = TOP + stages.length * ROW + BOTTOM;
   const trophy = points[stages.length];
+  const reduceMotion = useReducedMotion();
+
+  // Di stands on the roomier side of the stage to play next (or the trophy).
+  const diAt = allDone ? trophy : currentIndex >= 0 ? points[currentIndex] : null;
+  const di = diAt && {
+    x: Math.min(Math.max(diAt.x < width / 2 ? diAt.x + 52 : diAt.x - 52 - DI, 0), width - DI),
+    y: diAt.y - DI / 2 - 22,
+  };
 
   return (
     <View style={{ width, height, alignSelf: 'center' }}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-        <Path d={road(stages.length)} stroke="#EDEDED" strokeWidth={10} strokeLinecap="round" fill="none" />
-        <Path d={road(reached)} stroke={UI.accent} strokeWidth={10} strokeLinecap="round" fill="none" />
+        <Path d={road(stages.length)} stroke="#E2E2E2" strokeWidth={10} strokeLinecap="round" strokeDasharray="1 18" fill="none" />
+        <Path d={road(reached)} stroke={UI.accent} strokeWidth={12} strokeLinecap="round" fill="none" />
+        <Path d={road(reached)} stroke={UI.bg} strokeOpacity={0.55} strokeWidth={2} strokeDasharray="6 10" fill="none" />
       </Svg>
 
       {stages.map((stage, i) => {
@@ -108,11 +130,11 @@ export function StagePath({ stages, onStagePress, horizontalInset = 44, onCurren
                   : 'open';
         const size = state === 'current' ? CURRENT_NODE : NODE;
         return (
-          <View
+          <Animated.View
             key={stage.id}
+            entering={reduceMotion ? undefined : slideIn(Math.min(i, 8) * 130)}
             style={[styles.slot, { left: points[i].x - LABEL_WIDTH / 2, top: points[i].y - size / 2 }]}
             pointerEvents="box-none">
-            {state === 'current' && <StartBubble label={stage.status === 'IN_PROGRESS' ? 'Continue' : 'Start'} />}
             <Node
               size={size}
               state={state}
@@ -127,12 +149,24 @@ export function StagePath({ stages, onStagePress, horizontalInset = 44, onCurren
             <Text style={[styles.label, state === 'current' && styles.labelCurrent]} numberOfLines={1}>
               {stage.title}
             </Text>
-          </View>
+          </Animated.View>
         );
       })}
 
+      {di && (
+        <Animated.View
+          entering={reduceMotion ? undefined : slideIn(900)}
+          pointerEvents="box-none"
+          style={[styles.di, { left: di.x - DI_ROOM, top: di.y }]}>
+          <View style={styles.diBubble}>
+            <Text style={styles.diBubbleText}>{allDone ? 'You did it!' : "Let's go!"}</Text>
+          </View>
+          <BlinkingMascot size={DI} />
+        </Animated.View>
+      )}
+
       <View style={[styles.slot, { left: trophy.x - LABEL_WIDTH / 2, top: trophy.y - NODE / 2 }]} pointerEvents="none">
-        <Node size={NODE} state={allDone ? 'done' : 'trophyOff'} icon="trophy" />
+        <Node size={NODE} state={allDone ? 'trophyOn' : 'trophyOff'} icon="trophy" />
         <Text style={[styles.label, allDone && styles.labelCurrent]}>{allDone ? 'Subject complete' : 'Finish'}</Text>
       </View>
     </View>
@@ -149,7 +183,7 @@ function Node({
   accessibilityLabel,
 }: {
   size: number;
-  state: NodeState | 'trophyOff';
+  state: NodeLook;
   label?: number;
   icon?: keyof typeof Ionicons.glyphMap;
   pulse?: boolean;
@@ -157,16 +191,26 @@ function Node({
   accessibilityLabel?: string;
 }) {
   const look = LOOK[state];
+  // A locked stage shakes its head (with a little "nope") when tapped.
+  const shake = useSharedValue(0);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * 5 }] }));
+  const press = () => {
+    if (state === 'locked') {
+      playSound('wrong');
+      shake.set(withSequence(...[-1, 1, -1, 1, 0].map((v) => withTiming(v, { duration: 55 }))));
+    }
+    onPress?.();
+  };
   const glyph: keyof typeof Ionicons.glyphMap | null =
     icon ?? (state === 'done' ? 'checkmark' : state === 'current' ? 'play' : state === 'locked' || state === 'pro' ? 'lock-closed' : null);
 
   return (
-    <View style={{ width: size, height: size + LIP }}>
+    <Animated.View style={[{ width: size, height: size + LIP }, shakeStyle]}>
       {pulse && <PulseRing size={size} />}
       {/* Underside — stays put while the face presses down onto it. */}
       <View style={[styles.round, { width: size, height: size, borderRadius: size / 2, top: LIP, backgroundColor: look.lip }]} />
       <Pressable
-        onPress={onPress}
+        onPress={press}
         disabled={!onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
@@ -187,7 +231,7 @@ function Node({
           <Text style={styles.proText}>PRO</Text>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -208,29 +252,11 @@ function PulseRing({ size }: { size: number }) {
   );
 }
 
-function StartBubble({ label }: { label: string }) {
-  const y = useSharedValue(0);
-  useEffect(() => {
-    y.value = withRepeat(
-      withSequence(withTiming(-4, { duration: 700, easing: Easing.inOut(Easing.quad) }), withTiming(0, { duration: 700, easing: Easing.inOut(Easing.quad) })),
-      -1,
-      false
-    );
-  }, [y]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  return (
-    <Animated.View pointerEvents="none" style={[styles.bubble, style]}>
-      <Text style={styles.bubbleText}>{label}</Text>
-      <View style={styles.bubbleTail} />
-    </Animated.View>
-  );
-}
-
 function Stars({ earned, max }: { earned: number; max: number }) {
   return (
     <View style={styles.stars}>
       {Array.from({ length: Math.max(max, 1) }, (_, i) => (
-        <Ionicons key={i} name={i < earned ? 'star' : 'star-outline'} size={13} color={i < earned ? UI.accent : '#C9C9C9'} />
+        <Ionicons key={i} name={i < earned ? 'star' : 'star-outline'} size={13} color={i < earned ? GOLD : '#C9C9C9'} />
       ))}
     </View>
   );
@@ -245,6 +271,16 @@ const styles = StyleSheet.create({
   labelCurrent: { color: UI.text, fontWeight: '700' },
   stars: { flexDirection: 'row', gap: 2, marginTop: 6 },
 
+  di: { position: 'absolute', width: DI + DI_ROOM * 2, alignItems: 'center' },
+  diBubble: {
+    backgroundColor: UI.accent,
+    borderRadius: UI.radius,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginBottom: 2,
+  },
+  diBubbleText: { fontSize: 10.5, fontWeight: '800', color: UI.bg },
+
   proBadge: {
     position: 'absolute',
     top: -6,
@@ -257,29 +293,4 @@ const styles = StyleSheet.create({
     borderColor: UI.bg,
   },
   proText: { fontSize: 9, fontWeight: '800', color: UI.bg },
-
-  bubble: {
-    position: 'absolute',
-    bottom: '100%',
-    marginBottom: 10,
-    backgroundColor: UI.bg,
-    borderWidth: 2,
-    borderColor: UI.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  bubbleText: { fontSize: 13, fontWeight: '800', color: UI.accent },
-  bubbleTail: {
-    position: 'absolute',
-    bottom: -7,
-    width: 12,
-    height: 12,
-    backgroundColor: UI.bg,
-    borderRightWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: UI.border,
-    transform: [{ rotate: '45deg' }],
-  },
 });

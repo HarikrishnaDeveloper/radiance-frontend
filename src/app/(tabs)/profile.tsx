@@ -1,18 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/constants/colors';
+import { UI } from '@/constants/ui';
 import { useAuth } from '@/context/auth-context';
-import { api } from '@/lib/api-client';
-import type { DashboardResponse } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { dialog, DialogTitle, dialogStyles } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+
+type IconName = keyof typeof Ionicons.glyphMap;
+type Row = { icon: IconName; label: string; value: string | null | undefined };
 
 function initials(name: string | null | undefined, username: string | null | undefined) {
   const source = (name ?? username ?? '').trim();
@@ -22,14 +25,21 @@ function initials(name: string | null | undefined, username: string | null | und
 }
 
 const EXAM_LABELS: Record<string, string> = { UPSC_CSE: 'UPSC CSE', GROUP_1: 'Group 1', OTHER: 'Other' };
-const FOCUS_LABELS: Record<string, string> = { GS: 'GS', CSAT: 'CSAT', BOTH: 'Both (GS & CSAT)' };
+const FOCUS_LABELS: Record<string, string> = { GS: 'GS', CSAT: 'CSAT', BOTH: 'GS & CSAT' };
 
 const examLabel = (exam: string | null | undefined) => (exam ? (EXAM_LABELS[exam] ?? null) : null);
 const focusLabel = (focus: string | null | undefined) => (focus ? (FOCUS_LABELS[focus] ?? null) : null);
+const titleCase = (value: string | null | undefined) => (value ? value.charAt(0) + value.slice(1).toLowerCase() : null);
 
+// Sections glide down into place one after another, smoothly.
+const glideIn = (delay: number) => FadeInDown.delay(delay).duration(650).easing(Easing.bezier(0.22, 1, 0.36, 1));
+
+// Profile tab: who you are and what you're preparing for, plus settings and
+// log out. Edit opens a small form for name, email and state.
 export default function ProfileScreen() {
-  const { token, user, logout, completeProfile } = useAuth();
-  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
+  const { user, logout, completeProfile } = useAuth();
+  const reduceMotion = useReducedMotion();
+  const enter = (delay: number) => (reduceMotion ? undefined : glideIn(delay));
 
   const [editVisible, setEditVisible] = useState(false);
   const [editName, setEditName] = useState('');
@@ -38,23 +48,8 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!token) return;
-    try {
-      setDashboard(await api.dashboard(token));
-    } catch {
-      // Stats show "–" until the dashboard loads.
-    }
-  }, [token]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load])
-  );
-
   function openEdit() {
-    setEditName(user?.name ?? '');
+    setEditName(user?.profile?.fullName ?? user?.name ?? '');
     setEditEmail(user?.email ?? '');
     setEditState(user?.state ?? '');
     setEditError(null);
@@ -82,186 +77,140 @@ export default function ProfileScreen() {
     }
   }
 
-  const stagesDone = dashboard?.categoryProgress.reduce((sum, c) => sum + c.completedStages, 0) ?? 0;
+  const displayName = user?.profile?.fullName ?? user?.name ?? user?.username ?? 'Aspirant';
+  const exam = examLabel(user?.profile?.targetExam);
 
-  const prepRows = [
-    {
-      icon: 'school-outline' as const,
-      label: 'Target Exam',
-      value: examLabel(user?.profile?.targetExam),
-    },
-    {
-      icon: 'stats-chart-outline' as const,
-      label: 'Preparation Level',
-      value: user?.profile?.preparationLevel ? user.profile.preparationLevel.charAt(0) + user.profile.preparationLevel.slice(1).toLowerCase() : null,
-    },
-    {
-      icon: 'calendar-outline' as const,
-      label: 'Target Attempt',
-      value: user?.profile?.targetAttempt ?? null,
-    },
-    {
-      icon: 'compass-outline' as const,
-      label: 'Preparation Focus',
-      value: focusLabel(user?.profile?.preparationFocus),
-    },
-  ].filter((row) => row.value);
+  const infoRows: Row[] = [
+    { icon: 'call-outline', label: 'Phone', value: user?.phone },
+    { icon: 'mail-outline', label: 'Email', value: user?.email },
+    { icon: 'location-outline', label: 'State', value: user?.state },
+  ];
 
-  const infoRows = [
-    { icon: 'at-outline' as const, label: 'Username', value: user?.username },
-    { icon: 'call-outline' as const, label: 'Phone', value: user?.phone },
-    { icon: 'mail-outline' as const, label: 'Email', value: user?.email },
-    { icon: 'location-outline' as const, label: 'State', value: user?.state },
-  ].filter((row) => row.value);
+  const prepRows = ([
+    { icon: 'school-outline', label: 'Target exam', value: exam },
+    { icon: 'calendar-outline', label: 'Target attempt', value: user?.profile?.targetAttempt },
+    { icon: 'stats-chart-outline', label: 'Level', value: titleCase(user?.profile?.preparationLevel) },
+    { icon: 'compass-outline', label: 'Focus', value: focusLabel(user?.profile?.preparationFocus) },
+  ] as Row[]).filter((row) => row.value);
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <SafeAreaView edges={['top']}>
+      <SafeAreaView edges={['top']} style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <Animated.View entering={enter(0)} style={styles.topBar}>
             <Text style={styles.pageTitle}>Profile</Text>
-          </SafeAreaView>
-        </View>
+            <Pressable
+              onPress={openEdit}
+              sound="click"
+              hitSlop={8}
+              style={({ pressed }) => [styles.editPill, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Edit profile">
+              <Ionicons name="pencil" size={14} color={COLORS.purple} />
+              <Text style={styles.editPillText}>Edit</Text>
+            </Pressable>
+          </Animated.View>
 
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials(user?.profile?.fullName ?? user?.name, user?.username)}</Text>
-          </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName} numberOfLines={2}>{user?.profile?.fullName ?? user?.name ?? user?.username}</Text>
-            {examLabel(user?.profile?.targetExam) && (
+          {/* Who you are */}
+          <Animated.View entering={enter(100)} style={styles.hero}>
+            <Pressable onPress={openEdit} accessibilityRole="button" accessibilityLabel="Edit profile">
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{initials(displayName, user?.username)}</Text>
+              </View>
+              <View style={styles.avatarBadge}>
+                <Ionicons name="pencil" size={12} color={COLORS.white} />
+              </View>
+            </Pressable>
+            <Text style={styles.name} numberOfLines={2}>
+              {displayName}
+            </Text>
+            {user?.username ? <Text style={styles.handle}>@{user.username}</Text> : null}
+            {exam && (
               <View style={styles.goalChip}>
-                <Ionicons name="school" size={12} color={COLORS.purple} />
+                <Ionicons name="flag" size={12} color={COLORS.purple} />
                 <Text style={styles.goalChipText}>
-                  {examLabel(user?.profile?.targetExam)}
-                  {user?.profile?.targetAttempt ? ` • ${user.profile.targetAttempt}` : ''}
+                  {exam}
+                  {user?.profile?.targetAttempt ? ` · ${user.profile.targetAttempt}` : ''}
                 </Text>
               </View>
             )}
-            <Pressable
-              onPress={openEdit}
-              style={({ pressed }) => [styles.editBtn, pressed && { backgroundColor: COLORS.purpleSoft }]}
-              accessibilityRole="button"
-              accessibilityLabel="Edit profile">
-              <Ionicons name="create-outline" size={15} color={COLORS.purple} />
-              <Text style={styles.editBtnText}>Edit profile</Text>
-            </Pressable>
-          </View>
-        </View>
+          </Animated.View>
 
-        <View style={styles.statStrip}>
-          <View style={styles.statItem}>
-            <Text style={styles.statVal}>{dashboard?.streak ?? '–'}</Text>
-            <Text style={styles.statLabel}>Day Streak</Text>
-          </View>
-          <View style={[styles.statItem, styles.statDivider]}>
-            <Text style={styles.statVal}>{stagesDone}</Text>
-            <Text style={styles.statLabel}>Stages Done</Text>
-          </View>
-          <View style={styles.statItem}>
-            <Text style={styles.statVal}>{dashboard?.stats.accuracy ?? '–'}%</Text>
-            <Text style={styles.statLabel}>Accuracy</Text>
-          </View>
-        </View>
+          <Animated.View entering={enter(200)} style={styles.section}>
+            <Text style={styles.sectionTitle}>Personal details</Text>
+            <View style={styles.card}>
+              {infoRows.map((row, i) => (
+                <InfoRow key={row.label} {...row} last={i === infoRows.length - 1} onAdd={openEdit} />
+              ))}
+            </View>
+          </Animated.View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Personal details</Text>
-          <View style={styles.menuCard}>
-            {infoRows.map((row, i) => (
-              <View key={row.label} style={[styles.menuRow, i === infoRows.length - 1 && styles.menuRowLast]}>
-                <View style={[styles.menuIcon, { backgroundColor: COLORS.purpleSoft }]}>
-                  <Ionicons name={row.icon} size={18} color={COLORS.purple} />
+          {prepRows.length > 0 && (
+            <Animated.View entering={enter(300)} style={styles.section}>
+              <Text style={styles.sectionTitle}>Preparation</Text>
+              <View style={styles.card}>
+                {prepRows.map((row, i) => (
+                  <InfoRow key={row.label} {...row} last={i === prepRows.length - 1} />
+                ))}
+              </View>
+            </Animated.View>
+          )}
+
+          <Animated.View entering={enter(400)} style={styles.section}>
+            <Text style={styles.sectionTitle}>More</Text>
+            <View style={styles.card}>
+              <Pressable
+                onPress={() => router.push('/settings')}
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                accessibilityRole="button"
+                accessibilityLabel="App settings: text size, sound effects">
+                <Ionicons name="settings-outline" size={19} color={COLORS.gray} />
+                <View style={styles.flex}>
+                  <Text style={styles.rowLabel}>App settings</Text>
+                  <Text style={styles.rowSub}>Text size, sound effects</Text>
                 </View>
-                <Text style={styles.menuLabel}>{row.label}</Text>
-                <Text style={styles.menuValue} numberOfLines={1}>{row.value}</Text>
-              </View>
-            ))}
-            {infoRows.length === 0 && <Text style={styles.emptyText}>No personal details yet.</Text>}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Preparation Goals</Text>
-          <View style={styles.menuCard}>
-            {prepRows.map((row, i) => (
-              <View key={row.label} style={[styles.menuRow, i === prepRows.length - 1 && styles.menuRowLast]}>
-                <View style={[styles.menuIcon, { backgroundColor: COLORS.purpleSoft }]}>
-                  <Ionicons name={row.icon} size={18} color={COLORS.purple} />
-                </View>
-                <Text style={styles.menuLabel}>{row.label}</Text>
-                <Text style={styles.menuValue} numberOfLines={1}>{row.value}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Settings</Text>
-          <View style={styles.menuCard}>
-            <Pressable
-              onPress={() => router.push('/settings')}
-              style={({ pressed }) => [styles.menuRow, styles.menuRowLast, pressed && { backgroundColor: COLORS.purpleSoft }]}
-              accessibilityRole="button"
-              accessibilityLabel="Settings: text size, sound effects">
-              <View style={[styles.menuIcon, { backgroundColor: COLORS.purpleSoft }]}>
-                <Ionicons name="settings-outline" size={18} color={COLORS.purple} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.menuLabel}>App settings</Text>
-                <Text style={styles.menuSub}>Text size, sound effects</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={COLORS.grayLight} />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Pressable
-            onPress={() =>
-              dialog.alert('Log out?', 'You can log back in any time with your phone number.', [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Log out', style: 'destructive', onPress: () => logout() },
-              ])
-            }
-            style={styles.logoutBtn}>
-            <Ionicons name="log-out-outline" size={16} color={COLORS.error} />
-            <Text style={styles.logoutText}>Log out</Text>
-          </Pressable>
-          {Constants.expoConfig?.version && <Text style={styles.versionText}>Radiance · Version {Constants.expoConfig.version}</Text>}
-        </View>
-
-        <View style={{ height: 32 }} />
-      </ScrollView>
+                <Ionicons name="chevron-forward" size={17} color={COLORS.grayLight} />
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  dialog.alert('Log out?', 'You can log back in any time with your phone number.', [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Log out', style: 'destructive', onPress: () => logout() },
+                  ])
+                }
+                style={({ pressed }) => [styles.row, styles.rowLast, pressed && styles.rowPressed]}
+                accessibilityRole="button">
+                <Ionicons name="log-out-outline" size={19} color={COLORS.error} />
+                <Text style={[styles.rowLabel, styles.flex, { color: COLORS.error }]}>Log out</Text>
+              </Pressable>
+            </View>
+            {Constants.expoConfig?.version && <Text style={styles.versionText}>Radiance · Version {Constants.expoConfig.version}</Text>}
+          </Animated.View>
+        </ScrollView>
+      </SafeAreaView>
 
       <Modal visible={editVisible} transparent animationType="fade" onRequestClose={() => setEditVisible(false)}>
         {/* Keeps the form above the keyboard and scrollable on short phones. */}
         <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled" bounces={false}>
             <View style={styles.modalCard}>
-              <DialogTitle>Edit profile</DialogTitle>
+              <View style={styles.modalHead}>
+                <DialogTitle>Edit profile</DialogTitle>
+                <Pressable onPress={() => setEditVisible(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+                  <Ionicons name="close" size={22} color={COLORS.gray} />
+                </Pressable>
+              </View>
 
-              <Text style={styles.fieldLabel}>Name</Text>
-              <TextInput value={editName} onChangeText={setEditName} style={styles.input} placeholder="Your name" placeholderTextColor={COLORS.grayLight} />
-
-              <Text style={styles.fieldLabel}>Email</Text>
-              <TextInput
+              <Field icon="person-outline" label="Name" value={editName} onChangeText={setEditName} placeholder="Your name" />
+              <Field
+                icon="mail-outline"
+                label="Email"
                 value={editEmail}
                 onChangeText={setEditEmail}
-                style={styles.input}
                 placeholder="you@example.com"
-                placeholderTextColor={COLORS.grayLight}
-                autoCapitalize="none"
                 keyboardType="email-address"
               />
-
-              <Text style={styles.fieldLabel}>State</Text>
-              <TextInput
-                value={editState}
-                onChangeText={setEditState}
-                style={styles.input}
-                placeholder="Your state"
-                placeholderTextColor={COLORS.grayLight}
-              />
+              <Field icon="location-outline" label="State" value={editState} onChangeText={setEditState} placeholder="Your state" />
 
               {editError && <Text style={styles.modalError}>{editError}</Text>}
 
@@ -277,134 +226,160 @@ export default function ProfileScreen() {
   );
 }
 
+// One label/value row. An empty personal detail offers "Add" instead.
+function InfoRow({
+  icon,
+  label,
+  value,
+  last,
+  onAdd,
+}: {
+  icon: IconName;
+  label: string;
+  value: string | null | undefined;
+  last: boolean;
+  onAdd?: () => void;
+}) {
+  return (
+    <View style={[styles.row, last && styles.rowLast]}>
+      <Ionicons name={icon} size={19} color={COLORS.gray} />
+      <Text style={[styles.rowLabel, styles.flex]}>{label}</Text>
+      {value ? (
+        <Text style={styles.rowValue} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : onAdd ? (
+        <Pressable onPress={onAdd} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Add ${label.toLowerCase()}`}>
+          <Text style={styles.addText}>Add</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function Field({
+  icon,
+  label,
+  keyboardType,
+  ...input
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder: string;
+  keyboardType?: 'email-address';
+}) {
+  return (
+    <>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={styles.inputWrap}>
+        <Ionicons name={icon} size={17} color={COLORS.grayLight} />
+        <TextInput
+          {...input}
+          style={styles.input}
+          placeholderTextColor={COLORS.grayLight}
+          keyboardType={keyboardType}
+          autoCapitalize={keyboardType ? 'none' : 'words'}
+        />
+      </View>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.loginBg },
-  scrollContent: { flexGrow: 1 },
+  flex: { flex: 1 },
+  screen: { flex: 1, backgroundColor: COLORS.white },
+  scrollContent: { paddingBottom: 32 },
 
-  header: { backgroundColor: COLORS.white, paddingHorizontal: 22, paddingBottom: 4, paddingTop: 12 },
-  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pageTitle: { fontSize: 28, fontWeight: '700', color: COLORS.navy, letterSpacing: -0.5 },
-  iconPill: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  profileCard: {
-    marginTop: 12,
-    marginHorizontal: 22,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-    borderRadius: 8,
-    padding: 20,
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12 },
+  pageTitle: { fontSize: 28, fontWeight: '800', color: COLORS.navy, letterSpacing: -0.5 },
+  editPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 15,
+    gap: 6,
+    backgroundColor: COLORS.purpleSoft,
+    borderRadius: UI.radius,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
   },
+  editPillText: { fontSize: 14, fontWeight: '700', color: COLORS.purple },
+  pressed: { opacity: 0.75 },
+
+  hero: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 },
   avatar: {
-    width: 66,
-    height: 66,
-    borderRadius: 8,
+    width: 92,
+    height: 92,
+    borderRadius: 46,
     backgroundColor: COLORS.purple,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: COLORS.purpleSoft,
   },
-  avatarText: { color: COLORS.white, fontSize: 22, fontWeight: '700' },
-  profileInfo: { flex: 1 },
-  profileName: { fontSize: 17, fontWeight: '700', color: COLORS.navy },
+  avatarText: { color: COLORS.white, fontSize: 30, fontWeight: '800' },
+  avatarBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.navy,
+    borderWidth: 3,
+    borderColor: COLORS.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: { marginTop: 14, fontSize: 21, fontWeight: '800', color: COLORS.navy, textAlign: 'center', letterSpacing: -0.3 },
+  handle: { marginTop: 2, fontSize: 14, color: COLORS.gray, fontWeight: '500' },
   goalChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    alignSelf: 'flex-start',
-    marginTop: 6,
-    backgroundColor: COLORS.purpleSoft,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-  },
-  goalChipText: { fontSize: 11.5, fontWeight: '700', color: COLORS.purple },
-  editBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 6,
-    marginTop: 10,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.purple,
-  },
-  editBtnText: { fontSize: 13.5, fontWeight: '600', color: COLORS.purple },
-
-  statStrip: {
     marginTop: 12,
-    marginHorizontal: 22,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-    borderRadius: 8,
-    flexDirection: 'row',
-    paddingVertical: 16,
+    backgroundColor: COLORS.purpleSoft,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: UI.radius,
   },
-  statItem: { flex: 1, alignItems: 'center' },
-  statDivider: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: COLORS.grayBorder },
-  statVal: { fontSize: 16.5, fontWeight: '700', color: COLORS.navy },
-  statLabel: { fontSize: 11, color: COLORS.grayLight, fontWeight: '600', marginTop: 3 },
+  goalChipText: { fontSize: 12.5, fontWeight: '700', color: COLORS.purple },
 
-  section: { paddingHorizontal: 22, paddingTop: 22 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: COLORS.navy, marginBottom: 12 },
-
-  menuCard: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayBorder, borderRadius: 8, overflow: 'hidden' },
-  menuRow: {
+  section: { paddingHorizontal: 20, paddingTop: 24 },
+  sectionTitle: { fontSize: 12, fontWeight: '800', color: COLORS.grayLight, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 8, marginLeft: 2 },
+  card: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayBorder, borderRadius: UI.radius, overflow: 'hidden' },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    padding: 15,
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.grayBorder,
   },
-  menuRowLast: { borderBottomWidth: 0 },
-  menuIcon: { width: 38, height: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  menuLabel: { fontSize: 14, fontWeight: '700', color: COLORS.navy, flex: 1 },
-  menuValue: { flexShrink: 1, maxWidth: '55%', fontSize: 13, fontWeight: '600', color: COLORS.gray, textAlign: 'right' },
-  menuSub: { fontSize: 12, color: COLORS.gray, marginTop: 2, fontWeight: '500' },
-  emptyText: { textAlign: 'center', color: COLORS.grayLight, padding: 16 },
-
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-    borderRadius: 8,
-    padding: 15,
-  },
-  logoutText: { color: COLORS.error, fontSize: 14, fontWeight: '700' },
-  versionText: { textAlign: 'center', fontSize: 11.5, color: COLORS.grayLight, fontWeight: '500', marginTop: 14 },
+  rowLast: { borderBottomWidth: 0 },
+  rowPressed: { backgroundColor: UI.subtle },
+  rowLabel: { fontSize: 15, fontWeight: '600', color: COLORS.navy },
+  rowSub: { fontSize: 12.5, color: COLORS.gray, marginTop: 1 },
+  rowValue: { flexShrink: 1, maxWidth: '58%', fontSize: 14.5, color: COLORS.gray, textAlign: 'right' },
+  addText: { fontSize: 14, fontWeight: '700', color: COLORS.purple },
+  versionText: { textAlign: 'center', fontSize: 12, color: COLORS.grayLight, fontWeight: '500', marginTop: 18 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
   modalScroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   // Same card as components/ui/dialog so every popup matches.
   modalCard: { width: '100%', maxWidth: 400, alignSelf: 'center', backgroundColor: COLORS.white, borderRadius: 14, padding: 22 },
-  fieldLabel: { fontSize: 12.5, fontWeight: '700', color: COLORS.gray, marginBottom: 6, marginTop: 12 },
-  input: {
+  modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  fieldLabel: { fontSize: 12.5, fontWeight: '700', color: COLORS.gray, marginBottom: 6, marginTop: 14 },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     borderWidth: 1.5,
     borderColor: COLORS.grayBorder,
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 14,
-    color: COLORS.navy,
+    borderRadius: UI.radius,
+    paddingHorizontal: 12,
   },
+  input: { flex: 1, paddingVertical: 12, fontSize: 15, color: COLORS.navy },
   modalError: { color: COLORS.error, fontSize: 12.5, fontWeight: '600', marginTop: 12 },
 });

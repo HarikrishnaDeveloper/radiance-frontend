@@ -175,7 +175,7 @@ function SubjectCard({
     .onEnd((e) => {
       const target = e.velocityY < -300 ? 1 : e.velocityY > 300 ? 0 : open.value > 0.5 ? 1 : 0;
       // The air sound rides the opening spring; closing stays quiet.
-      if (target === 1 && startOpen.value < 0.5) runOnJS(playSound)('air');
+      if (target === 1 && startOpen.value < 0.5) runOnJS(playSound)('flip');
       settle(target, -e.velocityY / dragRange);
     });
 
@@ -306,7 +306,7 @@ function SubjectCard({
                 <Pressable
                   onPress={() => {
                     if (isOpen) return;
-                    playSound('air');
+                    playSound('flip');
                     setOpen(1);
                   }}
                   hitSlop={12}

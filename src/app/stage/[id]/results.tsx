@@ -10,7 +10,9 @@ import { useAuth } from '@/context/auth-context';
 import { api } from '@/lib/api-client';
 import type { StageResultsResponse } from '@/types/api';
 import { dialog } from '@/components/ui/dialog';
+import { StudyNotes } from '@/components/paper-test/study-notes';
 import { Pressable } from '@/components/ui/pressable';
+import { OptionContent } from '@/components/ui/option-content';
 import { Text } from '@/components/ui/text';
 
 function ReviewQuestionCard({ question, index }: { question: any; index: number }) {
@@ -53,7 +55,7 @@ function ReviewQuestionCard({ question, index }: { question: any; index: number 
               <View style={[styles.optionLetter, { backgroundColor: letterBg }]}>
                 <Text style={[styles.optionLetterText, { color: letterColor }]}>{option.label}</Text>
               </View>
-              <Text style={styles.optionText}>{option.text}</Text>
+              <OptionContent text={option.text} imageUrl={option.imageUrl} textStyle={styles.optionText} />
               {option.isCorrect && <Ionicons name="checkmark" size={16} color={COLORS.green} />}
               {!option.isCorrect && isSelected && <Ionicons name="close" size={16} color={COLORS.error} />}
             </View>
@@ -70,20 +72,9 @@ function ReviewQuestionCard({ question, index }: { question: any; index: number 
         </Pressable>
       )}
 
-      {isExpanded && question.explanation && (
-        <View style={styles.explanationBox}>
-          <Text style={styles.explanationTitle}>Explanation</Text>
-          <Text style={styles.explanationText}>{question.explanation}</Text>
-        </View>
-      )}
-
-      {isExpanded && question.revisionPoints && (
-        <View style={styles.revisionBox}>
-          <View style={styles.revisionTitleRow}>
-            <Ionicons name="bookmark" size={12} color={COLORS.purple700} />
-            <Text style={styles.revisionTitle}>UPSC Revision Point</Text>
-          </View>
-          <Text style={styles.revisionText}>{question.revisionPoints}</Text>
+      {isExpanded && (
+        <View style={styles.notes}>
+          <StudyNotes explanation={question.explanation} revisionPoints={question.revisionPoints} />
         </View>
       )}
     </View>
@@ -145,6 +136,7 @@ export default function StageResultsScreen() {
 }
 
 const styles = StyleSheet.create({
+  notes: { marginTop: 12 },
   screen: { flex: 1, backgroundColor: COLORS.loginBg },
   centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.loginBg },
 
@@ -199,20 +191,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.grayBorder,
   },
   expandBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.purple700 },
-
-  explanationBox: {
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.grayBorder,
-  },
-  explanationTitle: { fontSize: 12.5, fontWeight: '700', color: COLORS.purple700, marginBottom: 4 },
-  explanationText: { fontSize: 13, color: COLORS.gray, lineHeight: 18, fontWeight: '500' },
-
-  revisionBox: { marginTop: 12, padding: 12, backgroundColor: COLORS.goldSoft, borderRadius: 8 },
-  revisionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
-  revisionTitle: { fontSize: 12, fontWeight: '700', color: COLORS.purple700 },
-  revisionText: { fontSize: 12.5, color: COLORS.gray, fontWeight: '500', lineHeight: 18 },
 
   doneBtn: { backgroundColor: COLORS.purple700, borderRadius: 8, paddingVertical: 16, alignItems: 'center', marginTop: 4 },
   doneBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },

@@ -6,8 +6,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { UI } from '@/constants/ui';
 
 import { useAuth } from '@/context/auth-context';
-import { api } from '@/lib/api-client';
+import { ApiError, api } from '@/lib/api-client';
+import { playSound } from '@/lib/sounds';
 import type { StreakDayStatus, StreakResponse } from '@/types/api';
+import { FreezeCard, RestoreCard, rupees } from '@/components/streak-freezes';
+import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 
@@ -66,6 +69,7 @@ function WeekDot({ status }: { status: StreakDayStatus }) {
       </View>
     );
   }
+  // Future days, and days before the user signed up, are just empty dots.
   return <View style={[styles.weekDot, styles.weekDotFuture]} />;
 }
 
@@ -73,11 +77,18 @@ export default function StreakScreen() {
   const { token } = useAuth();
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<StreakResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
-    const streak = await api.streak(token);
-    setData(streak);
+    try {
+      setData(await api.streak(token));
+      setError(null);
+    } catch (e) {
+      // Keep showing the last loaded streak if there is one; otherwise the
+      // screen offers a retry.
+      setError(e instanceof Error ? e.message : 'Could not load your streak.');
+    }
   }, [token]);
 
   useFocusEffect(
@@ -86,10 +97,66 @@ export default function StreakScreen() {
     }, [load])
   );
 
+  const [buying, setBuying] = useState(false);
+
+  const comingSoon = () =>
+    dialog.alert('Coming soon', 'Buying streak freezes will be available very soon. Your free freezes refill on the 1st of every month.');
+
+  // Buys one freeze (₹5). From the restore card it's applied straight away to
+  // the missed day, bringing the broken streak back.
+  async function purchase(forRestore: boolean) {
+    if (!token) return;
+    setBuying(true);
+    try {
+      const order = await api.startFreezePurchase(token, forRestore);
+      if (!order.paymentsEnabled) return comingSoon();
+      const result = await api.confirmFreezePurchase(token, order.purchaseId);
+      playSound(result.restored ? 'fanfare' : 'success');
+      if (result.restored) {
+        dialog.alert('Streak restored!', `Your ${result.streak}-day streak is back. Practise today to keep it going.`);
+      } else {
+        dialog.alert('Streak freeze added', 'It will save your streak automatically the next time you miss a day.');
+      }
+      await load();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 501) return comingSoon();
+      dialog.error('Could not get a streak freeze', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBuying(false);
+    }
+  }
+
+  function askToBuy(forRestore: boolean) {
+    const price = rupees(data?.freezes?.pricePaise ?? 500);
+    dialog.alert(
+      forRestore ? 'Restore your streak?' : 'Get a streak freeze?',
+      forRestore
+        ? `One streak freeze (${price}) covers the day you missed and brings your streak back.`
+        : `One streak freeze costs ${price}. It never expires and saves your streak automatically if you miss a day.`,
+      [
+        { text: 'Not now', style: 'cancel' },
+        { text: `Pay ${price}`, onPress: () => purchase(forRestore) },
+      ],
+    );
+  }
+
   if (!data) {
     return (
       <View style={styles.centerFill}>
-        <ActivityIndicator color={ST.purple600} />
+        {error ? (
+          <>
+            <Ionicons name="cloud-offline-outline" size={34} color={ST.ink400} />
+            <Text style={styles.errorText}>{error}</Text>
+            <Pressable onPress={load} sound="click" style={styles.retryBtn} accessibilityRole="button">
+              <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
+            <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button">
+              <Text style={styles.backText}>Go back</Text>
+            </Pressable>
+          </>
+        ) : (
+          <ActivityIndicator color={ST.purple600} />
+        )}
       </View>
     );
   }
@@ -99,52 +166,59 @@ export default function StreakScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* ── Header + streak count + week strip — fixed; only the body scrolls ── */}
+      <View style={styles.header}>
+        <SafeAreaView edges={['top']}>
+          {/* Header Top Nav */}
+          <View style={styles.headerTop}>
+            <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+              <Ionicons name="chevron-back" size={22} color={ST.ink900} />
+            </Pressable>
+            <Text style={styles.pageTitle}>Streak</Text>
+            <View style={{ width: 38 }} />
+          </View>
+
+          {/* Streak count */}
+          <View style={styles.flameHero}>
+            <View style={styles.flameIconWrap}>
+              <Ionicons name="flame" size={36} color={ST.purple600} />
+            </View>
+            <Text style={styles.streakCount}>{data.streak}</Text>
+            <Text style={styles.streakCaption}>day streak</Text>
+            <Text style={styles.streakMotivation}>
+              {data.streak > 0
+                ? "Answer at least one question today to keep it going."
+                : 'Start your streak today by completing a question.'}
+            </Text>
+          </View>
+
+          {/* Week Strip */}
+          <View style={styles.weekStrip}>
+            {data.weekStrip.map((d, i) => (
+              <View key={i} style={styles.weekDay}>
+                <WeekDot status={d.status} />
+                <Text style={[styles.weekLabel, d.status === 'today' && styles.weekLabelToday]}>
+                  {d.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </SafeAreaView>
+      </View>
+
+      {/* ── Body Content ── scrolls under the fixed header ── */}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 + insets.bottom }]}
         showsVerticalScrollIndicator={false}>
-        {/* ── Header + streak count + week strip ── */}
-        <View style={styles.header}>
-          <SafeAreaView edges={['top']}>
-            {/* Header Top Nav */}
-            <View style={styles.headerTop}>
-              <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-                <Ionicons name="chevron-back" size={22} color={ST.ink900} />
-              </Pressable>
-              <Text style={styles.pageTitle}>Streak</Text>
-              <View style={{ width: 38 }} />
-            </View>
-
-            {/* Streak count */}
-            <View style={styles.flameHero}>
-              <View style={styles.flameIconWrap}>
-                <Ionicons name="flame" size={36} color={ST.purple600} />
-              </View>
-              <Text style={styles.streakCount}>{data.streak}</Text>
-              <Text style={styles.streakCaption}>day streak</Text>
-              <Text style={styles.streakMotivation}>
-                {data.streak > 0
-                  ? "Answer at least one question today to keep it going."
-                  : 'Start your streak today by completing a question.'}
-              </Text>
-            </View>
-
-            {/* Week Strip */}
-            <View style={styles.weekStrip}>
-              {data.weekStrip.map((d, i) => (
-                <View key={i} style={styles.weekDay}>
-                  <WeekDot status={d.status} />
-                  <Text style={[styles.weekLabel, d.status === 'today' && styles.weekLabelToday]}>
-                    {d.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </SafeAreaView>
-        </View>
-
-        {/* ── Body Content ── */}
         <View style={styles.bodyContent}>
+          {/* Streak just broke: offer to restore it */}
+          {data.restore && data.freezes && (
+            <View style={styles.section}>
+              <RestoreCard restore={data.restore} pricePaise={data.freezes.pricePaise} busy={buying} onRestore={() => askToBuy(true)} />
+            </View>
+          )}
+
           {/* Next Milestone */}
           <View style={styles.section}>
             <View style={styles.milestoneCard}>
@@ -169,8 +243,11 @@ export default function StreakScreen() {
             </View>
           </View>
 
-          {/* Streak Freeze Card */}
+          {/* Streak Freeze Card (simple count on servers without the freeze shop) */}
           <View style={styles.section}>
+            {data.freezes ? (
+              <FreezeCard freezes={data.freezes} busy={buying} onBuy={() => askToBuy(false)} />
+            ) : (
             <View style={styles.freezeCard}>
               <View style={styles.freezeIcon}>
                 <Ionicons name="snow-outline" size={20} color={ST.purple600} />
@@ -182,6 +259,7 @@ export default function StreakScreen() {
                 <Text style={styles.freezeSub}>Protects your streak if you miss a day</Text>
               </View>
             </View>
+            )}
           </View>
 
           {/* Streak Stats */}
@@ -294,7 +372,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: ST.bg,
+    paddingHorizontal: 32,
   },
+  errorText: { marginTop: 12, fontSize: 14, color: ST.ink600, textAlign: 'center', lineHeight: 20 },
+  retryBtn: { marginTop: 18, backgroundColor: ST.purple600, borderRadius: UI.radius, paddingVertical: 12, paddingHorizontal: 28 },
+  retryText: { fontSize: 14.5, fontWeight: '700', color: ST.card },
+  backText: { marginTop: 14, fontSize: 13.5, fontWeight: '600', color: ST.ink600 },
   header: {
     backgroundColor: ST.card,
     paddingHorizontal: 22,

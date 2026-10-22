@@ -6,14 +6,15 @@ import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StudyNotes } from '@/components/paper-test/study-notes';
+import { StageComplete } from '@/components/stage-complete';
 import { ProgressRing } from '@/components/progress-ring';
-import { StarRating } from '@/components/star-rating';
 import { COLORS } from '@/constants/colors';
 import { useAuth } from '@/context/auth-context';
 import { ApiError, api } from '@/lib/api-client';
 import type { QuestionDifficulty, StageDetailResponse, StageSubmitResponse, StreakResponse, SubmitAnswerResponse } from '@/types/api';
 import { dialog } from '@/components/ui/dialog';
 import { Pressable } from '@/components/ui/pressable';
+import { OptionContent } from '@/components/ui/option-content';
 import { Text } from '@/components/ui/text';
 import { playSound } from '@/lib/sounds';
 
@@ -23,12 +24,6 @@ const DIFFICULTY_LEVEL: Record<QuestionDifficulty, number> = { EASY: 1, MEDIUM: 
 
 // `skipped`: the user skipped, but the answer and notes are still shown.
 type Feedback = SubmitAnswerResponse & { skipped?: boolean };
-
-function formatElapsed(totalSeconds: number) {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
 
 function Stars({ filled, size = 13, color = COLORS.gold, emptyColor = COLORS.grayBorder }: { filled: number; size?: number; color?: string; emptyColor?: string }) {
   return (
@@ -50,7 +45,7 @@ function sessionStarCount(pct: number) {
 type AnswerRecord = { selectedOptionId: number | null; isCorrect: boolean };
 
 interface OptionProps {
-  option: { id: number; label: string; text: string };
+  option: { id: number; label: string; text: string; imageUrl?: string | null };
   isSelected: boolean;
   isCorrectOption: boolean | null;
   isWrongSelected: boolean | null;
@@ -96,7 +91,7 @@ const OptionButton = React.memo(function OptionButton({ option, isSelected, isCo
       <View style={[styles.optionLetter, { backgroundColor: letterBg }]}>
         <Text style={[styles.optionLetterText, { color: letterColor }]}>{option.label}</Text>
       </View>
-      <Text style={styles.optionText}>{option.text}</Text>
+      <OptionContent text={option.text} imageUrl={option.imageUrl} textStyle={styles.optionText} />
       {isCorrectOption && <Ionicons name="checkmark" size={18} color={COLORS.green} />}
       {isWrongSelected && <Ionicons name="close" size={18} color={COLORS.error} />}
     </Pressable>
@@ -194,7 +189,7 @@ export default function StageScreen() {
       }));
       const submitResult = await api.submitStage(token, stage.id, payload);
       setElapsedSeconds(Math.round((Date.now() - startTime) / 1000));
-      playSound('success');
+      // The complete screen plays the star dings and the fanfare.
       setResult(submitResult);
     } finally {
       setSubmitting(false);
@@ -243,107 +238,17 @@ export default function StageScreen() {
   }
 
   if (result) {
-    const showStreakBonus = !!streak && streak.streak >= STREAK_BONUS_THRESHOLD;
-    const wrongAnswers = result.completedQuestions - result.correctAnswers;
-
     return (
-      <View style={completeStyles.screen}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={completeStyles.celebrate}>
-            <SafeAreaView edges={['top']}>
-              <View style={completeStyles.trophyWrap}>
-                <View style={completeStyles.trophyGlow}>
-                  <Ionicons name="checkmark" size={30} color={COLORS.purple} />
-                </View>
-                <Text style={completeStyles.eyebrow}>
-                  Stage {stage.stageNumber} · {stage.category.name}
-                </Text>
-                <Text style={completeStyles.celebrateTitle}>Stage complete</Text>
-              </View>
-            </SafeAreaView>
-          </View>
-
-          <View style={completeStyles.body}>
-            <View style={completeStyles.scoreCard}>
-              <View style={completeStyles.scoreStarsBlock}>
-                <StarRating count={result.starsEarned} size={30} />
-                <Text style={completeStyles.scoreFrac}>{result.correctAnswers}/{result.completedQuestions} Correct</Text>
-                <Text style={completeStyles.scorePctLabel}>{result.accuracy}% Accuracy</Text>
-              </View>
-              <View style={completeStyles.scoreDivider} />
-              <View style={completeStyles.scoreSide}>
-                <View style={completeStyles.scoreRow}>
-                  <View style={[completeStyles.scoreDot, { backgroundColor: COLORS.green }]} />
-                  <Text style={completeStyles.scoreVal}>{result.correctAnswers} Correct</Text>
-                </View>
-                <View style={completeStyles.scoreRow}>
-                  <View style={[completeStyles.scoreDot, { backgroundColor: COLORS.error }]} />
-                  <Text style={completeStyles.scoreVal}>{wrongAnswers} Wrong</Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={completeStyles.statGrid}>
-              <View style={completeStyles.statCard}>
-                <View style={[completeStyles.statIcon, { backgroundColor: COLORS.blueSoft }]}>
-                  <Ionicons name="time-outline" size={16} color={COLORS.purple} />
-                </View>
-                <Text style={completeStyles.statVal}>{formatElapsed(elapsedSeconds)}</Text>
-                <Text style={completeStyles.statLabel}>Time Taken</Text>
-              </View>
-              <View style={completeStyles.statCard}>
-                <View style={[completeStyles.statIcon, { backgroundColor: COLORS.goldSoft }]}>
-                  <Ionicons name="star-outline" size={16} color={COLORS.purple} />
-                </View>
-                <Text style={completeStyles.statVal}>{result.starsEarned}/3</Text>
-                <Text style={completeStyles.statLabel}>Stars</Text>
-              </View>
-            </View>
-
-            {showStreakBonus && (
-              <View style={completeStyles.bonusCard}>
-                <View style={completeStyles.bonusIcon}>
-                  <Ionicons name="flame" size={19} color={COLORS.purple} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={completeStyles.bonusTitle}>{streak!.streak} Day Streak</Text>
-                  <Text style={completeStyles.bonusSub}>Practise again tomorrow to keep it going</Text>
-                </View>
-              </View>
-            )}
-
-            {result.nextStageUnlocked && result.nextStageNumber !== null && (
-              <View style={completeStyles.unlockCard}>
-                <View style={completeStyles.unlockBadge}>
-                  <Ionicons name="star" size={20} color={COLORS.white} />
-                </View>
-                <View>
-                  <Text style={completeStyles.unlockTitle}>Stage {result.nextStageNumber} unlocked</Text>
-                  <Text style={completeStyles.unlockSub}>Keep going in {stage.category.name}</Text>
-                </View>
-              </View>
-            )}
-          </View>
-        </ScrollView>
-
-        <View style={[completeStyles.actions, { paddingBottom: 20 + insets.bottom }]}>
-          {result.nextStageUnlocked && result.nextStageId ? (
-            <Pressable onPress={() => router.replace(`/stage/${result.nextStageId}`)} sound="click" style={completeStyles.btnPrimary}>
-              <Text style={completeStyles.btnPrimaryText}>Continue to Stage {result.nextStageNumber}</Text>
-              <Ionicons name="arrow-forward" size={15} color={COLORS.white} />
-            </Pressable>
-          ) : (
-            <Pressable onPress={() => router.replace(`/category/${stage.category.id}`)} style={completeStyles.btnPrimary}>
-              <Text style={completeStyles.btnPrimaryText}>Back to Category</Text>
-            </Pressable>
-          )}
-          <Pressable
-            onPress={() => router.push({ pathname: '/stage/[id]/results', params: { id: stage.id } })}
-            style={completeStyles.btnSecondary}>
-            <Text style={completeStyles.btnSecondaryText}>Review Answers</Text>
-          </Pressable>
-        </View>
-      </View>
+      <StageComplete
+        result={result}
+        stageNumber={stage.stageNumber}
+        categoryId={stage.category.id}
+        categoryName={stage.category.name}
+        stageId={stage.id}
+        elapsedSeconds={elapsedSeconds}
+        streak={streak && streak.streak >= STREAK_BONUS_THRESHOLD ? streak.streak : null}
+        bottomInset={insets.bottom}
+      />
     );
   }
 
@@ -572,120 +477,4 @@ const styles = StyleSheet.create({
 
   continueBtn: { marginTop: 14, backgroundColor: COLORS.purple, borderRadius: 8, paddingVertical: 16, alignItems: 'center' },
   continueBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
-});
-
-const completeStyles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.loginBg },
-
-  celebrate: { paddingHorizontal: 22, paddingBottom: 20, paddingTop: 6 },
-  trophyWrap: { alignItems: 'center', marginTop: 14 },
-  trophyGlow: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: COLORS.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  eyebrow: {
-    fontSize: 13,
-    fontWeight: '400',
-    color: COLORS.gray,
-    marginTop: 10,
-  },
-  celebrateTitle: { fontSize: 24, fontWeight: '700', color: COLORS.navy, marginTop: 4, letterSpacing: -0.3 },
-
-  body: { paddingHorizontal: 22 },
-
-  scoreCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 8,
-    padding: 22,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 18,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-  },
-  scoreStarsBlock: { alignItems: 'center' },
-  scoreFrac: { fontSize: 14.5, fontWeight: '700', color: COLORS.navy, marginTop: 10 },
-  scorePctLabel: { fontSize: 11, color: COLORS.grayLight, fontWeight: '700', marginTop: 2 },
-  scoreDivider: { width: 1, alignSelf: 'stretch', backgroundColor: COLORS.grayBorder },
-  scoreSide: { flex: 1, gap: 12 },
-  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  scoreDot: { width: 8, height: 8, borderRadius: 4 },
-  scoreVal: { fontSize: 14, fontWeight: '700', color: COLORS.navy },
-
-  statGrid: { flexDirection: 'row', gap: 12, marginTop: 14 },
-  statCard: { flex: 1, backgroundColor: COLORS.white, borderRadius: 8, padding: 15, borderWidth: 1, borderColor: COLORS.grayBorder },
-  statIcon: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  statVal: { fontSize: 17, fontWeight: '700', color: COLORS.navy, letterSpacing: -0.2 },
-  statLabel: { fontSize: 11, color: COLORS.gray, marginTop: 2, fontWeight: '500' },
-
-  bonusCard: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-    borderRadius: 8,
-    padding: 15,
-  },
-  bonusIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
-    backgroundColor: COLORS.purpleSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bonusTitle: { fontSize: 13.5, fontWeight: '700', color: COLORS.navy },
-  bonusSub: { fontSize: 11.5, color: COLORS.gray, marginTop: 1, fontWeight: '500' },
-  bonusXp: { fontSize: 13, fontWeight: '700', color: COLORS.goldDeep },
-
-  unlockCard: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    backgroundColor: COLORS.white,
-    borderRadius: 8,
-    padding: 15,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-  },
-  unlockBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.purple,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  unlockTitle: { fontSize: 13.5, fontWeight: '700', color: COLORS.navy },
-  unlockSub: { fontSize: 11.5, color: COLORS.gray, marginTop: 1, fontWeight: '500' },
-
-  actions: { paddingHorizontal: 22, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.grayBorder },
-  btnPrimary: {
-    backgroundColor: COLORS.purple700,
-    borderRadius: 8,
-    paddingVertical: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  btnPrimaryText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
-  btnSecondary: {
-    marginTop: 10,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.grayBorder,
-    borderRadius: 8,
-    paddingVertical: 15,
-    alignItems: 'center',
-  },
-  btnSecondaryText: { fontSize: 14, fontWeight: '700', color: COLORS.navy },
 });
