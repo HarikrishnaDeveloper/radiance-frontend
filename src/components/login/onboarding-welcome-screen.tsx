@@ -40,7 +40,7 @@ export function OnboardingWelcomeScreen({ onGetStarted, onHaveAccount }: Props) 
             source={require('../../../assets/images/logo-with-text-clean.png')}
             style={{ width: logoWidth, height: logoWidth / LOGO_ASPECT, marginTop: (compact ? 8 : 16) * scale }}
             contentFit="contain"
-            accessibilityLabel="Radiance"
+            accessibilityLabel="Radience"
           />
           <View style={styles.mascotArea}>
             <BlinkingMascot size={mascotSize} />

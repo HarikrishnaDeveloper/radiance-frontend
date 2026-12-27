@@ -171,7 +171,7 @@ export default function OnboardingScreen() {
   const line: Record<Step, string> = {
     year: 'First things first! Which year are you planning to attempt UPSC?',
     state: 'Lovely! Which state are you joining us from?',
-    referral: 'How did you hear about Radiance?',
+    referral: 'How did you hear about Radience?',
     duration: 'How long have you been preparing for UPSC?',
     name: 'Almost there! What should I call you?',
     skills: `Nice to meet you, ${firstName}! Don’t worry, we’ll build up your skills together, one step at a time.`,
@@ -276,7 +276,7 @@ export default function OnboardingScreen() {
               <Ionicons name="notifications" size={20} color={COLORS.white} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.notifyTitle}>Radiance · now</Text>
+              <Text style={styles.notifyTitle}>Radience · now</Text>
               <Text style={styles.notifyText}>Di: Time for today’s practice! Keep your streak going</Text>
             </View>
           </View>

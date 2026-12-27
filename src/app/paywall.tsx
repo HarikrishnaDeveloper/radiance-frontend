@@ -46,7 +46,7 @@ export default function PaywallScreen() {
         subscription_id: order.subscriptionId,
         amount: order.amount,
         currency: order.currency,
-        name: 'Radiance',
+        name: 'Radience',
         description: 'Premium — Monthly',
         theme: { color: COLORS.purple },
         prefill: {

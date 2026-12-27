@@ -57,7 +57,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-// The Radiance robot. Blinks every few seconds (sometimes twice), floats
+// The Radience robot. Blinks every few seconds (sometimes twice), floats
 // gently, and blinks + hops when tapped. The blink swaps between three
 // pre-rendered frames so the eyes stay crisp at any size. With `talking` the
 // mouth opens and closes.
@@ -115,7 +115,7 @@ export function BlinkingMascot({ size, talking = false, style }: Props) {
   const frame = { width: size, height };
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="image" accessibilityLabel="Radiance robot mascot" style={style}>
+    <Pressable onPress={onPress} accessibilityRole="image" accessibilityLabel="Radience robot mascot" style={style}>
       <View style={{ width: size, height, alignItems: 'center' }}>
         <Animated.View style={[frame, bodyStyle]}>
           <Image source={FRAMES.open} style={frame} contentFit="contain" />

@@ -43,7 +43,7 @@ export function SignupPhoneScreen({ phone, onPhoneChange, error, submitting, onC
                 style={styles.loginCornerIcon}
                 source={require('../../../logo_square.png')}
                 contentFit="cover"
-                accessibilityLabel="Radiance"
+                accessibilityLabel="Radience"
               />
             </Animated.View>
 

@@ -16,7 +16,7 @@ import { UI } from '@/constants/ui';
 
 // Must match the native splash (app.json expo-splash-screen image + imageWidth)
 // so the hand-off from the native splash is pixel-identical: just the
-// "Radiance" wordmark, centred.
+// "Radience" wordmark, centred.
 const WORDMARK = require('../../assets/images/logo-with-text-clean.png');
 const WORDMARK_WIDTH = 200;
 const WORDMARK_ASPECT = 900 / 212;
@@ -95,7 +95,7 @@ export function AnimatedSplashOverlay({ ready }: { ready: boolean }) {
   return (
     <Animated.View style={[styles.overlay, { pointerEvents: leaving ? 'none' : 'auto' }, overlayStyle]}>
       <Animated.View style={[styles.center, contentStyle]}>
-        <Image source={WORDMARK} style={styles.wordmark} contentFit="contain" onDisplay={hideNative} accessibilityLabel="Radiance" />
+        <Image source={WORDMARK} style={styles.wordmark} contentFit="contain" onDisplay={hideNative} accessibilityLabel="Radience" />
         {/* Under the wordmark without shifting it, so frame 0 matches the native splash. */}
         <View style={styles.below}>
           <View style={styles.track}>

@@ -184,7 +184,7 @@ export default function ProfileScreen() {
                 <Text style={[styles.rowLabel, styles.flex, { color: COLORS.error }]}>Log out</Text>
               </Pressable>
             </View>
-            {Constants.expoConfig?.version && <Text style={styles.versionText}>Radiance · Version {Constants.expoConfig.version}</Text>}
+            {Constants.expoConfig?.version && <Text style={styles.versionText}>Radience · Version {Constants.expoConfig.version}</Text>}
           </Animated.View>
         </ScrollView>
       </SafeAreaView>

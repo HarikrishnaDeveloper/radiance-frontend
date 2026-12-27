@@ -61,7 +61,7 @@ export function WelcomeBackScreen({
                 style={styles.loginCornerIcon}
                 source={require('../../../logo_square.png')}
                 contentFit="cover"
-                accessibilityLabel="Radiance"
+                accessibilityLabel="Radience"
               />
             </Animated.View>
 

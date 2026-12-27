@@ -44,7 +44,7 @@ export function ProfileSuccessScreen({ onContinue }: Props) {
                   <Ionicons name="person-outline" size={24} color={COLORS.purple} />
                 </View>
                 <View style={styles.cardTextCol}>
-                  <Text style={styles.cardTitle}>Welcome to Radiance!</Text>
+                  <Text style={styles.cardTitle}>Welcome to Radience!</Text>
                   <Text style={styles.cardSubtitle}>
                     Let&apos;s begin your UPSC preparation journey.
                   </Text>
